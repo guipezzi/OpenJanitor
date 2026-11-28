@@ -1,0 +1,64 @@
+name: Release
+
+# Builds the installer for a version tag (such as v0.1.0) and attaches it,
+# with its SHA-256 checksum, to a draft pre-release. A maintainer reviews the
+# draft and publishes it (D36).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    name: Installer
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: The tag matches the app's version
+        shell: pwsh
+        run: |
+          $metadata = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
+          $version = ($metadata.packages | Where-Object name -eq 'openjanitor').version
+          if ("v$version" -ne $env:TAG) {
+            Write-Error "The tag $env:TAG doesn't match the app's version $version."
+            exit 1
+          }
+
+      - name: Install cargo-about (third-party licenses)
+        run: cargo install cargo-about --version 0.9.3 --locked --features cli
+
+      - name: Build the installer
+        run: npm run release:build
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          foreach ($installer in Get-ChildItem target/release/bundle/nsis/*.exe) {
+            $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($installer.Name)" | Out-File -Encoding ascii "$($installer.FullName).sha256"
+          }
+
+      - name: Draft the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem target/release/bundle/nsis/* -Include *.exe, *.sha256 | ForEach-Object FullName
+          gh release create $env:TAG @files --draft --prerelease --title "OpenJanitor $env:TAG" --generate-notes

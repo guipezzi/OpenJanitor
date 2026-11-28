@@ -8,6 +8,11 @@ dist/
 # Tauri generated files (permission schemas)
 /src-tauri/gen/
 
+# Made by `npm run release:build`: the helper staged for the installer, and
+# the third-party licenses
+/src-tauri/binaries/
+/THIRD-PARTY-NOTICES.txt
+
 # Editors and OS
 .vscode/
 .idea/
