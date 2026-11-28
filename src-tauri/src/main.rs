@@ -8,6 +8,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![forbid(unsafe_code)]
 
+mod about;
 mod clean;
 mod commands;
 mod drives;
@@ -59,6 +60,8 @@ fn main() {
             settings::settings_overview,
             settings::save_settings,
             settings::reset_settings,
+            about::about_info,
+            about::open_about,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start OpenJanitor");

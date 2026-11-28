@@ -12,7 +12,9 @@
   },
   "scripts": {
     "dev": "tauri dev",
-    "build": "tauri build",
+    "build": "npm run release:build",
+    "notices": "node scripts/third-party-notices.mjs",
+    "release:build": "cargo build --release -p oj-helper && node scripts/stage-helper.mjs && node scripts/third-party-notices.mjs && tauri build --config src-tauri/tauri.release.conf.json",
     "tauri": "tauri",
     "lint": "npm run lint --workspace ui",
     "typecheck": "npm run typecheck --workspace ui",

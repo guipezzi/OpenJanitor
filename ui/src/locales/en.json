@@ -183,6 +183,16 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
+    },
+    "about": {
+      "title": "About",
+      "version": "OpenJanitor {{version}}",
+      "testMode": "Test mode",
+      "license": "Free software under the GNU General Public License, version 3 or later. No telemetry: nothing leaves your computer.",
+      "source": "Source code",
+      "readLicense": "License",
+      "notices": "Third-party licenses",
+      "noticesInstalled": "The third-party licenses come with the installed app."
     }
   },
   "scan": {

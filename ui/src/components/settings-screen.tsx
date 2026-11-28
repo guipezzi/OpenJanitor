@@ -2,6 +2,7 @@ import { Archive, BrushCleaning, Check, Palette, RotateCcw, TriangleAlert, type 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AboutSection } from '@/components/about-section'
 import { ChoiceGroup, type Choice } from '@/components/choice-group'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -220,6 +221,9 @@ export function SettingsScreen({ active }: SettingsScreenProps) {
           </div>
         </>
       )}
+
+      {/* Shown even when the settings can't be read. */}
+      <AboutSection active={active} />
     </div>
   )
 }

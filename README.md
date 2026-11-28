@@ -2,7 +2,7 @@
 
 A free, open source disk cleaner for Windows. No paywalls, no telemetry.
 
-> **Status:** early development. The app opens and runs a read-only scan, but it can't clean anything yet. Nothing here is ready for everyday use.
+> **Status:** early development, heading for the first pre-release (v0.1.0). The app scans and cleans temporary files, caches, crash reports, and the Recycle Bin, with quarantine, a Protected list, and a history of everything it did.
 
 OpenJanitor finds temporary, obsolete, and unnecessary files and helps you reclaim disk space **safely**:
 
@@ -13,13 +13,22 @@ OpenJanitor finds temporary, obsolete, and unnecessary files and helps you recla
 
 The full design lives in [PLANNING.md](PLANNING.md).
 
+## Installing
+
+Download `OpenJanitor_<version>_x64-setup.exe` from the [releases](https://github.com/guipezzi/OpenJanitor/releases). It needs Windows 10 (22H2) or 11, 64-bit. Each release lists the installer's SHA-256 checksum.
+
+- **It installs for all users, in Program Files**, so Windows asks for administrator permission once. This keeps the part that cleans Windows' own folders (`openjanitor-helper.exe`) where other programs can't replace it.
+- **The first releases aren't signed yet.** SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. When OpenJanitor cleans files that need administrator rights, Windows' prompt names an *unknown publisher* for the same reason.
+- **Your data stays when you uninstall:** settings, history, and anything still in quarantine (files you may want to restore) are kept in `%LOCALAPPDATA%\OpenJanitor`. Delete that folder yourself if you won't reinstall.
+
 ## Repository layout
 
 ```
 crates/
-  oj-core/     scan engine and rule loading
+  oj-core/     scan engine, rules, cleanup plans, quarantine, history
   oj-safety/   deny list, path validation, deletion (the only crate allowed to delete files)
-  oj-windows/  read-only wrappers around Windows APIs
+  oj-windows/  thin wrappers around Windows APIs (the only crate with unsafe code)
+  oj-helper/   the elevated helper, for files that need administrator rights
   oj-cli/      command line tool (for development)
 src-tauri/     desktop app shell (Tauri 2): the window and the commands the UI can call
 ui/            user interface (React, TypeScript, Tailwind CSS, shadcn/ui)
@@ -51,7 +60,16 @@ npm run dev
 
 This opens the OpenJanitor window. The first run compiles the Rust code and takes a few minutes. Changes to the UI show up right away; changes to Rust code restart the app.
 
-In this preview the app can only scan. It never deletes or moves anything.
+Development builds run in **test mode**: cleanups report what they would do, and nothing is deleted or moved. Set `OJ_DRY_RUN=0` to change that, on a machine where that's fine.
+
+## Building the installer
+
+```powershell
+cargo install cargo-about --version 0.9.3 --locked --features cli
+npm run build
+```
+
+This builds the app and the helper in release mode, writes `THIRD-PARTY-NOTICES.txt`, and makes the installer in `target\release\bundle\nsis\`. The first time, Tauri downloads the NSIS tools it needs. Pushing a version tag (`v0.1.0`) runs the same build on GitHub and drafts a release with the installer.
 
 ## Testing
 
