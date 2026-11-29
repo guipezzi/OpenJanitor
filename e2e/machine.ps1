@@ -30,10 +30,13 @@ $out = if ($env:E2E_OUTPUT) { $env:E2E_OUTPUT } else { Join-Path $root 'e2e-outp
 New-Item -ItemType Directory -Force $out | Out-Null
 $statePath = Join-Path $out 'state.json'
 
-# Everything the test creates has "oj-e2e" in its name.
-$userDir = Join-Path $env:TEMP 'oj-e2e-user'
+# Everything the test creates has "oj-e2e" in its name. The user's temporary
+# folder is the one the app scans, by its full name: the runner's own %TEMP%
+# names the same folder in short 8.3 form (C:\Users\RUNNER~1\...).
+$userTemp = Join-Path $env:LOCALAPPDATA 'Temp'
+$userDir = Join-Path $userTemp 'oj-e2e-user'
 $systemDir = Join-Path $env:WINDIR 'Temp\oj-e2e-system'
-$quarantineDir = Join-Path $env:TEMP 'oj-e2e-quarantine'
+$quarantineDir = Join-Path $userTemp 'oj-e2e-quarantine'
 $appData = Join-Path $env:LOCALAPPDATA 'OpenJanitor'
 $store = Join-Path $appData 'Quarantine'
 
@@ -202,7 +205,7 @@ switch ($Command) {
         Write-Host "made 1 old file in $systemDir"
 
         $before = Get-RecycleBinCount
-        $recycled = Join-Path $env:TEMP 'oj-e2e-recycled.txt'
+        $recycled = Join-Path $userTemp 'oj-e2e-recycled.txt'
         New-OldFile $recycled 1024 | Out-Null
         Add-Type -AssemblyName Microsoft.VisualBasic
         [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($recycled,
@@ -220,8 +223,11 @@ switch ($Command) {
         foreach ($group in 'user', 'system') {
             foreach ($path in $state[$group].Keys) {
                 Assert-That (-not (Test-Path $path)) "$path is deleted"
-                $logged = Select-String -Path $history -SimpleMatch ($path.Replace('\', '\\')) -Quiet
-                Assert-That $logged "the history lists $path"
+                # Its folder and name, as JSON writes them: unique to the
+                # test, whichever form of the path the app recorded.
+                $tail = "$(Split-Path -Leaf (Split-Path $path))\\$(Split-Path -Leaf $path)"
+                $logged = Select-String -Path $history -SimpleMatch $tail -Quiet
+                Assert-That $logged "the history lists $tail"
             }
         }
         Assert-That ((Get-RecycleBinCount) -eq 0) 'the Recycle Bin is empty'
