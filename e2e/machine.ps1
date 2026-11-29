@@ -117,6 +117,15 @@ switch ($Command) {
             Set-ItemProperty $policies -Name ConsentPromptBehaviorAdmin -Value 0
             Write-Host 'UAC: administrators now elevate without a prompt (this runner only).'
         }
+
+        # The test drives the window through WebView2's DevTools port. On a
+        # hosted runner the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS variable
+        # alone didn't open it, so also set WebView2's policy for extra
+        # browser arguments, for openjanitor.exe only.
+        $webview = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+        New-Item -Path $webview -Force | Out-Null
+        Set-ItemProperty $webview -Name 'openjanitor.exe' -Value '--remote-debugging-port=9222'
+        Write-Host "WebView2: openjanitor.exe starts with --remote-debugging-port=9222 (this runner only)."
     }
 
     'install' {
@@ -256,6 +265,21 @@ switch ($Command) {
         }
         Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application" -Directory -ErrorAction SilentlyContinue |
             ForEach-Object { Write-Host "EdgeWebView folder: $($_.Name)" }
+        # The browser process is the one without --type; its arguments show
+        # whether the DevTools port reached it.
+        Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe' OR Name = 'openjanitor.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -notmatch '--type=' } |
+            ForEach-Object { Write-Host "$($_.Name) $($_.ProcessId): $($_.CommandLine)" }
+        foreach ($key in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge', 'HKCU:\SOFTWARE\Policies\Microsoft\Edge') {
+            if (Test-Path $key) {
+                Get-ChildItem $key -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+                    $values = Get-ItemProperty $_.PSPath
+                    $_.Property | ForEach-Object { Write-Host "policy $($key)\...\$_ = $($values.$_)" }
+                }
+                $top = Get-Item $key
+                $top.Property | ForEach-Object { Write-Host "policy $key\$_ = $($top.GetValue($_))" }
+            }
+        }
         Write-Host '--- Application errors in the last 30 minutes'
         Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = (Get-Date).AddMinutes(-30) } -MaxEvents 10 -ErrorAction SilentlyContinue |
             ForEach-Object { Write-Host "$($_.TimeCreated) $($_.ProviderName): $($_.Message)" }
