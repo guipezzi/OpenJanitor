@@ -4,9 +4,11 @@ import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './i18n'
 import './index.css'
-import { applySavedTheme } from './lib/settings'
+import { loadRuleTexts } from './lib/rule-texts'
+import { applySavedLook } from './lib/settings'
 
-applySavedTheme()
+applySavedLook()
+loadRuleTexts()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

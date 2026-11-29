@@ -3,6 +3,7 @@
 // changes it.
 import { invoke, isTauri } from '@tauri-apps/api/core'
 
+import { applyLanguage, type LanguageChoice } from './language'
 import { applyTheme, type ThemeChoice } from './theme'
 
 /** oj_core::Settings. Every value is one of the choices offered. */
@@ -14,6 +15,7 @@ export interface Settings {
   medium_days: number
   review_days: number
   theme: ThemeChoice
+  language: LanguageChoice
   /** The drives to scan, by volume ID; empty means the system drive. Changed on the Clean screen. */
   drives: string[]
 }
@@ -47,12 +49,18 @@ export function resetSettings(): Promise<Settings> {
   return invoke<Settings>('reset_settings')
 }
 
-/** At startup: shows the saved theme, or the system's if it can't be read. */
-export function applySavedTheme(): void {
+/**
+ * At startup: shows the saved theme and language, or the system's if the
+ * settings can't be read. (Neither can make cleaning less careful.)
+ */
+export function applySavedLook(): void {
   applyTheme('system')
   if (!isTauri()) return
   settingsOverview().then(
-    (overview) => applyTheme(overview.settings?.theme ?? 'system'),
+    (overview) => {
+      applyTheme(overview.settings?.theme ?? 'system')
+      applyLanguage(overview.settings?.language ?? 'system')
+    },
     () => {},
   )
 }

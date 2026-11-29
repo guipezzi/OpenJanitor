@@ -9,6 +9,7 @@ import {
   type Settings,
   type SettingsOverview,
 } from '@/lib/settings'
+import { applyLanguage } from '@/lib/language'
 import { applyTheme } from '@/lib/theme'
 
 vi.mock('@/lib/settings', () => ({
@@ -21,12 +22,18 @@ vi.mock('@/lib/theme', () => ({
   applyTheme: vi.fn(),
 }))
 
+vi.mock('@/lib/language', async (original) => ({
+  ...(await original<typeof import('@/lib/language')>()),
+  applyLanguage: vi.fn(),
+}))
+
 const defaults: Settings = {
   min_age_days: 1,
   always_quarantine: false,
   medium_days: 7,
   review_days: 30,
   theme: 'system',
+  language: 'system',
   drives: [],
 }
 
@@ -55,6 +62,7 @@ describe('SettingsScreen', () => {
     vi.mocked(saveSettings).mockReset()
     vi.mocked(resetSettings).mockReset()
     vi.mocked(applyTheme).mockReset()
+    vi.mocked(applyLanguage).mockReset()
     vi.mocked(saveSettings).mockImplementation((settings) => Promise.resolve(settings))
   })
 
@@ -110,6 +118,23 @@ describe('SettingsScreen', () => {
     expect(await screen.findByText('Saved')).toBeInTheDocument()
   })
 
+  it('switches the language right away, naming each in itself', async () => {
+    await shown()
+    expect(applyLanguage).toHaveBeenLastCalledWith('system')
+    expect(within(group('App language')).getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
+      'System',
+      'English',
+      'Português (Brasil)',
+    ])
+    expect(choice('App language', 'Português (Brasil)')).toHaveAttribute('lang', 'pt-BR')
+
+    fireEvent.click(choice('App language', 'Português (Brasil)'))
+
+    expect(applyLanguage).toHaveBeenLastCalledWith('pt-BR')
+    expect(saveSettings).toHaveBeenCalledWith({ ...defaults, language: 'pt-BR' })
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+  })
+
   it('goes back to what was saved when a change fails', async () => {
     await shown()
     vi.mocked(saveSettings).mockRejectedValueOnce('Access denied')
@@ -131,6 +156,7 @@ describe('SettingsScreen', () => {
     expect(screen.getByText(/Scanning and cleaning are paused/)).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
     expect(applyTheme).toHaveBeenLastCalledWith('system')
+    expect(applyLanguage).toHaveBeenLastCalledWith('system')
 
     vi.mocked(resetSettings).mockResolvedValue(defaults)
     fireEvent.click(screen.getByRole('button', { name: 'Restore defaults' }))

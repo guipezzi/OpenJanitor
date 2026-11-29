@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { formatBytes } from '@/lib/format'
+import { useRuleText } from '@/lib/rule-texts'
 import type { ScanProgress } from '@/lib/scan'
 
 interface ScanProgressPanelProps {
@@ -16,6 +17,7 @@ interface ScanProgressPanelProps {
 
 export function ScanProgressPanel({ progress, cancelling, onCancel, admin = false }: ScanProgressPanelProps) {
   const { t, i18n } = useTranslation()
+  const rules = useRuleText()
   const percent = progress ? Math.round((progress.rule_index / progress.rule_count) * 100) : 0
 
   return (
@@ -24,7 +26,7 @@ export function ScanProgressPanel({ progress, cancelling, onCancel, admin = fals
         <div className="min-w-0 flex-1 space-y-1" aria-live="polite">
           <p className="truncate text-sm font-medium">
             {progress
-              ? t('scan.checking', { rule: progress.rule_name })
+              ? t('scan.checking', { rule: rules.name(progress.rule_id, progress.rule_name) })
               : admin
                 ? t('clean.adminWaiting')
                 : t('scan.starting')}

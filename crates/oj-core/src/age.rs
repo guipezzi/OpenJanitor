@@ -33,18 +33,6 @@ pub fn parse_age(text: &str) -> Result<Duration, AgeError> {
         .ok_or_else(error)
 }
 
-/// "3 days", "5 hours", "12 minutes".
-pub fn describe(age: Duration) -> String {
-    let minutes = age.as_secs() / 60;
-    let (value, unit) = match minutes {
-        m if m >= 24 * 60 => (m / (24 * 60), "day"),
-        m if m >= 60 => (m / 60, "hour"),
-        m => (m, "minute"),
-    };
-    let plural = if value == 1 { "" } else { "s" };
-    format!("{value} {unit}{plural}")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,13 +59,5 @@ mod tests {
         ] {
             assert!(parse_age(text).is_err(), "{text:?}");
         }
-    }
-
-    #[test]
-    fn describes_ages() {
-        assert_eq!(describe(Duration::from_secs(90)), "1 minute");
-        assert_eq!(describe(Duration::from_secs(3 * 3600)), "3 hours");
-        assert_eq!(describe(Duration::from_secs(86400)), "1 day");
-        assert_eq!(describe(Duration::from_secs(10 * 86400)), "10 days");
     }
 }

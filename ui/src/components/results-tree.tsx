@@ -62,10 +62,20 @@ function KindIcon({ kind, open }: { kind: NodeKind; open: boolean }) {
   }
 }
 
-/** A node's name. Folder and location names can be long paths. */
+/**
+ * A node's name. Folder and location names can be long paths. Category and
+ * rule names wrap instead: cut short, similar ones would look alike (two
+ * names that differ only at the end), and in a narrow window a rule with
+ * badges has little room. Longer languages make both likelier.
+ */
 function NodeName({ kind, name }: { kind: NodeKind; name: string }) {
   if (kind === 'folder' || kind === 'location') return <PathText path={name} />
-  return <span className="truncate">{name}</span>
+  const wraps = kind === 'category' || kind === 'rule'
+  return (
+    <span className={cn('min-w-0', wraps ? 'line-clamp-3' : 'truncate')} title={name}>
+      {name}
+    </span>
+  )
 }
 
 export function ResultsTree({
@@ -166,7 +176,7 @@ export function ResultsTree({
                 </ShieldAlert>
               )}
             </button>
-            <span className="hidden w-20 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block">
+            <span className="hidden w-24 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:block">
               {node.kind !== 'file' &&
                 t(isRecycleBin(node) ? 'results.items' : 'results.files', { count: node.file_count })}
             </span>

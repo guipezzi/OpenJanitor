@@ -39,6 +39,7 @@ fn main() {
             commands::scan_children,
             commands::reveal_in_explorer,
             commands::open_recycle_bin,
+            commands::rule_texts,
             drives::drives_overview,
             drives::select_drives,
             protected::protected_entries,

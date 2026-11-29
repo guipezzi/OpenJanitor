@@ -1,0 +1,91 @@
+# Brazilian Portuguese names and descriptions of the bundled rules (D37),
+# keyed by rule id. English is in the rule files themselves. A test checks
+# that every bundled rule is here, and nothing else.
+
+[rules."windows.temp.user"]
+name = "Temporários do usuário"
+description = "Arquivos que os programas criam enquanto estão em execução. Eles são recriados quando necessário."
+
+[rules."windows.temp.system"]
+name = "Temporários do sistema"
+description = "Arquivos temporários criados pelo Windows e por instaladores. Eles são recriados quando necessário."
+
+[rules."windows.thumbnail-cache"]
+name = "Cache de miniaturas"
+description = "Miniaturas que o Explorador de Arquivos salva para mostrar as pastas mais rápido. O Windows as recria quando necessário."
+
+[rules."windows.crash-dumps.user"]
+name = "Despejos de aplicativos"
+description = "Despejos de memória salvos quando um programa falhou. Só servem para depurar essa falha."
+
+[rules."windows.crash-dumps.system"]
+name = "Despejos do sistema"
+description = "Despejos de memória que o Windows salvou depois de uma tela azul ou de um driver travar. Só servem para diagnosticar essa falha e podem ocupar vários gigabytes."
+
+[rules."windows.error-reports.user"]
+name = "Seus relatórios de erros"
+description = "Relatórios de programas que pararam de funcionar, guardados pelo Relatório de Erros do Windows. Eles já foram enviados ou não são mais necessários."
+
+[rules."windows.error-reports.system"]
+name = "Relatórios de erros do sistema"
+description = "Relatórios de programas e serviços que pararam de funcionar, guardados pelo Relatório de Erros do Windows para todos os usuários."
+
+[rules."windows.logs.old"]
+name = "Arquivos de log antigos do Windows"
+description = "Logs do Windows Update, da instalação e de reparos do sistema sem alterações há 30 dias. Eles só importam para investigar um problema antigo."
+
+[rules."windows.shader-cache.directx"]
+name = "Cache de shaders do DirectX"
+description = "Código gráfico que o Windows compilou para jogos e aplicativos, sem alterações há 30 dias. Ele é recriado quando necessário."
+
+[rules."gpu.nvidia.shader-cache"]
+name = "Cache de shaders da NVIDIA"
+description = "Código gráfico que o driver da NVIDIA compilou para jogos, sem alterações há 30 dias. Os jogos que você abrir de novo vão compilá-lo outra vez, o que pode levar alguns minutos e causar pequenos travamentos."
+
+[rules."gpu.amd.shader-cache"]
+name = "Cache de shaders da AMD"
+description = "Código gráfico que o driver da AMD compilou para jogos, sem alterações há 30 dias. Os jogos que você abrir de novo vão compilá-lo outra vez, o que pode levar alguns minutos e causar pequenos travamentos."
+
+[rules."gpu.intel.shader-cache"]
+name = "Cache de shaders da Intel"
+description = "Código gráfico que o driver da Intel compilou para jogos, sem alterações há 30 dias. Os jogos que você abrir de novo vão compilá-lo outra vez, o que pode levar alguns minutos e causar pequenos travamentos."
+
+[rules."browser.chrome.cache"]
+name = "Cache do Google Chrome"
+description = "Cópias de páginas, imagens e scripts que o Chrome salvou para abrir os sites mais rápido. Os sites podem carregar um pouco mais devagar na primeira vez depois disso. Senhas, histórico e cookies ficam intactos."
+
+[rules."browser.edge.cache"]
+name = "Cache do Microsoft Edge"
+description = "Cópias de páginas, imagens e scripts que o Edge salvou para abrir os sites mais rápido. Os sites podem carregar um pouco mais devagar na primeira vez depois disso. Senhas, histórico e cookies ficam intactos."
+
+[rules."browser.brave.cache"]
+name = "Cache do Brave"
+description = "Cópias de páginas, imagens e scripts que o Brave salvou para abrir os sites mais rápido. Os sites podem carregar um pouco mais devagar na primeira vez depois disso. Senhas, histórico e cookies ficam intactos."
+
+[rules."browser.opera.cache"]
+name = "Cache do Opera"
+description = "Cópias de páginas, imagens e scripts que o Opera e o Opera GX salvaram para abrir os sites mais rápido. Os sites podem carregar um pouco mais devagar na primeira vez depois disso. Senhas, histórico e cookies ficam intactos."
+
+[rules."browser.firefox.cache"]
+name = "Cache do Firefox"
+description = "Cópias de páginas, imagens e scripts que o Firefox salvou para abrir os sites mais rápido. Os sites podem carregar um pouco mais devagar na primeira vez depois disso. Senhas, histórico e cookies ficam intactos."
+
+[rules."app.discord.cache"]
+name = "Cache do Discord"
+description = "Imagens, vídeos e scripts que o Discord salvou para carregar mais rápido. Mensagens e configurações ficam intactas."
+
+[rules."app.teams.cache"]
+name = "Cache do Microsoft Teams"
+description = "Imagens e scripts que o Teams salvou para carregar mais rápido. Conversas, arquivos e seu login ficam intactos."
+
+[rules."app.slack.cache"]
+name = "Cache do Slack"
+description = "Imagens, arquivos e scripts que o Slack salvou para carregar mais rápido. Mensagens e configurações ficam intactas."
+
+[rules."app.vscode.cache"]
+name = "Cache do Visual Studio Code"
+description = "Código compilado e instaladores de extensões que o VS Code guarda para iniciar mais rápido. Configurações, extensões e trabalho não salvo ficam intactos."
+
+[rules."windows.recycle-bin"]
+name = "Lixeira"
+description = "Arquivos e pastas que você excluiu. Esvaziar a Lixeira exclui todos eles permanentemente, mesmo os que você acabou de excluir; por isso, abra-a antes se quiser recuperar algo."

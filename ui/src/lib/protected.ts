@@ -41,12 +41,19 @@ export function unprotect(kind: EntryKind, value: string): Promise<ProtectedEntr
   return invoke<ProtectedEntry[]>('unprotect', { kind, value })
 }
 
+/** The words of the Windows file dialog, in the app's language. */
+export interface DialogText {
+  title: string
+  /** The name of the file type. */
+  file_type: string
+}
+
 /** Saves a copy where the user picks. False if they cancelled. */
-export function exportProtected(): Promise<boolean> {
-  return invoke<boolean>('export_protected')
+export function exportProtected(text: DialogText): Promise<boolean> {
+  return invoke<boolean>('export_protected', { text })
 }
 
 /** Adds the entries of a file the user picks. Null if they cancelled. */
-export function importProtected(): Promise<ProtectedUpdate | null> {
-  return invoke<ProtectedUpdate | null>('import_protected')
+export function importProtected(text: DialogText): Promise<ProtectedUpdate | null> {
+  return invoke<ProtectedUpdate | null>('import_protected', { text })
 }

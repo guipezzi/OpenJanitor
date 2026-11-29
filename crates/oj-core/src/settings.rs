@@ -8,8 +8,9 @@
 //! scan or clean rather than fall back to defaults, which could be less
 //! careful than what the user chose.
 //!
-//! Format 2 added the drives to scan (D33). A format 1 file still reads:
-//! its drives are the default, the system drive.
+//! Format 2 added the drives to scan (D33), and format 3 the language
+//! (D37). Older files still read: what they lack is the default (the system
+//! drive, and the Windows language).
 
 use std::fs;
 use std::io;
@@ -24,7 +25,7 @@ use crate::clean::{Action, Policy};
 use crate::drives::is_volume_id;
 
 /// The `settings.json` format written by this version.
-pub const FORMAT_VERSION: u32 = 2;
+pub const FORMAT_VERSION: u32 = 3;
 
 /// More remembered drives than this can't come from someone picking them.
 const MAX_DRIVES: usize = 64;
@@ -48,6 +49,22 @@ pub enum Theme {
     Dark,
 }
 
+/// The app's language (D37). Like the theme, it falls back to the
+/// system's when the file can't be read: it can't make cleaning less
+/// careful.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Language {
+    /// Follow the Windows display language: Portuguese if it's any kind of
+    /// Portuguese, English otherwise.
+    #[default]
+    #[serde(rename = "system")]
+    System,
+    #[serde(rename = "en")]
+    English,
+    #[serde(rename = "pt-BR")]
+    BrazilianPortuguese,
+}
+
 /// What the user chose. Every field is required in the file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -63,6 +80,7 @@ pub struct Settings {
     /// One of [`REVIEW_DAYS`].
     pub review_days: u32,
     pub theme: Theme,
+    pub language: Language,
     /// The drives to scan, by volume ID (`\\?\Volume{…}\`). Empty means
     /// the system drive. Drives that aren't connected stay on the list, so
     /// they're selected again when they come back.
@@ -77,6 +95,7 @@ impl Default for Settings {
             medium_days: MEDIUM_DAYS[0],
             review_days: REVIEW_DAYS[0],
             theme: Theme::System,
+            language: Language::System,
             drives: Vec::new(),
         }
     }
@@ -136,15 +155,16 @@ impl Settings {
         if version > u64::from(FORMAT_VERSION) {
             return Err(SettingsError::NewerVersion(version));
         }
-        if version < 2 {
-            // Format 1 had no drives: the default, the system drive.
-            if fields
-                .insert("drives".into(), Value::Array(Vec::new()))
-                .is_some()
-            {
-                return Err(SettingsError::Invalid(
-                    "format 1 settings can't list drives".into(),
-                ));
+        // What older formats didn't have takes its default.
+        let added = [
+            (2, "drives", Value::Array(Vec::new())),
+            (3, "language", Value::String("system".into())),
+        ];
+        for (since, name, default) in added {
+            if version < since && fields.insert(name.into(), default).is_some() {
+                return Err(SettingsError::Invalid(format!(
+                    "format {version} settings can't have {name}"
+                )));
             }
         }
         let settings: Self = serde_json::from_value(Value::Object(fields))?;
@@ -262,14 +282,16 @@ mod tests {
             medium_days: 30,
             review_days: 60,
             theme: Theme::Dark,
+            language: Language::BrazilianPortuguese,
             drives: vec![DRIVE.into()],
         };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), settings);
 
         let text = fs::read_to_string(&path).unwrap();
-        assert!(text.contains("\"version\": 2"), "{text}");
+        assert!(text.contains("\"version\": 3"), "{text}");
         assert!(text.contains("\"theme\": \"dark\""), "{text}");
+        assert!(text.contains("\"language\": \"pt-BR\""), "{text}");
     }
 
     #[test]
@@ -312,6 +334,19 @@ mod tests {
                 r#"{{"version": 2, {valid}, {}}}"#,
                 drives(&format!("{0:?}, {0:?}", DRIVE))
             ),
+            format!(
+                r#"{{"version": 2, {valid}, {}, "language": "en"}}"#,
+                drives("")
+            ),
+            format!(r#"{{"version": 3, {valid}, {}}}"#, drives("")),
+            format!(
+                r#"{{"version": 3, {valid}, {}, "language": "pt"}}"#,
+                drives("")
+            ),
+            format!(
+                r#"{{"version": 3, {valid}, {}, "language": "PT-BR"}}"#,
+                drives("")
+            ),
         ];
         for text in damaged {
             assert!(Settings::from_json(text.as_bytes()).is_err(), "{text}");
@@ -322,14 +357,27 @@ mod tests {
         assert!(ok.always_quarantine);
         assert_eq!(ok.theme, Theme::Light);
         assert!(ok.drives.is_empty(), "format 1 means the system drive");
+        assert_eq!(ok.language, Language::System);
 
         let text = format!(
             r#"{{"version": 2, {valid}, {}}}"#,
             drives(&format!("{DRIVE:?}"))
         );
+        let format2 = Settings::from_json(text.as_bytes()).unwrap();
+        assert_eq!(format2.drives, [DRIVE]);
         assert_eq!(
-            Settings::from_json(text.as_bytes()).unwrap().drives,
-            [DRIVE]
+            format2.language,
+            Language::System,
+            "format 2 had no language"
+        );
+
+        let text = format!(
+            r#"{{"version": 3, {valid}, {}, "language": "en"}}"#,
+            drives("")
+        );
+        assert_eq!(
+            Settings::from_json(text.as_bytes()).unwrap().language,
+            Language::English
         );
     }
 

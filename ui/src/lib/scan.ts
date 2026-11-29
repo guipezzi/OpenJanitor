@@ -77,6 +77,19 @@ export type NodeKind =
   | 'recycle_bin'
   | 'batch'
 
+/** One reason a file was found (oj_core::Evidence). The UI writes the sentence. */
+export type Evidence =
+  /** A rule found it in one of its locations. */
+  | { kind: 'found_by'; location: string; rule_id: string }
+  /** How long before the scan it last changed. */
+  | { kind: 'age'; seconds: number }
+  /** It has other hard links, so deleting it frees no space. */
+  | { kind: 'hard_links'; links: number }
+  /** How many items Windows counts in a drive's Recycle Bin (drive: "C"). */
+  | { kind: 'recycle_bin_items'; drive: string; items: number }
+  /** A Recycle Bin's size is the one Windows reports. */
+  | { kind: 'recycle_bin_size' }
+
 /** One item of the results tree (oj_core::NodeView). */
 export interface NodeView {
   id: number
@@ -95,7 +108,7 @@ export interface NodeView {
   last_modified: number
   /** For display only: commands take node ids, never paths. */
   path?: string
-  evidence?: string[]
+  evidence?: Evidence[]
   /** Quarantine tree only: when the files went in (seconds since the Unix epoch). */
   quarantined_at?: number
   /** Quarantine tree only: when the first of the files may be deleted for good. */

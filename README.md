@@ -10,6 +10,7 @@ OpenJanitor finds temporary, obsolete, and unnecessary files and helps you recla
 - **Every finding explains itself:** which rule found it, why, and how risky it is.
 - **A hard deny list** protects Windows, your personal folders, and your credentials. No rule can override it.
 - **Quarantine** keeps removed items restorable for a while before they're gone for good.
+- **In English and Brazilian Portuguese,** following Windows' display language. You can change it in Settings.
 
 The full design lives in [PLANNING.md](PLANNING.md).
 
@@ -32,7 +33,7 @@ crates/
   oj-cli/      command line tool (for development)
 src-tauri/     desktop app shell (Tauri 2): the window and the commands the UI can call
 ui/            user interface (React, TypeScript, Tailwind CSS, shadcn/ui)
-rules/         cleaning rules (TOML)
+rules/         cleaning rules (TOML), and their translations in rules/locales/
 scripts/       development scripts
 docs/          extra documentation, such as asset licenses
 ```

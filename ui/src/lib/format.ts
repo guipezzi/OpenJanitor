@@ -24,8 +24,13 @@ export function formatCount(count: number, locale: string): string {
 
 /** How long ago `seconds` (since the Unix epoch) was, such as "2 hours ago". */
 export function formatAge(seconds: number, now: number, locale: string): string {
+  return formatElapsed(now - seconds, locale)
+}
+
+/** `seconds` in the past, such as "2 hours ago" or "há 2 horas". */
+export function formatElapsed(seconds: number, locale: string): string {
   const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  const minutes = Math.floor(Math.max(0, now - seconds) / 60)
+  const minutes = Math.floor(Math.max(0, seconds) / 60)
   if (minutes < 1) return format.format(0, 'second')
   if (minutes < 60) return format.format(-minutes, 'minute')
   const hours = Math.round(minutes / 60)

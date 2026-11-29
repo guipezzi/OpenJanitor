@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use oj_safety::{Entry, EntryKind, ProtectedList, SystemPaths};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 use crate::state::{AppState, ScanOverview};
@@ -126,9 +126,21 @@ pub fn unprotect(
     Ok(list.entries().to_vec())
 }
 
+/// The words of a file dialog, in the app's language (D37).
+#[derive(Debug, Deserialize)]
+pub struct DialogText {
+    title: String,
+    /// The name of the file type, such as "OpenJanitor Protected list".
+    file_type: String,
+}
+
 /// Saves a copy of the list where the user picks. `false` if they cancelled.
 #[tauri::command]
-pub async fn export_protected(app: AppHandle, window: WebviewWindow) -> Result<bool, String> {
+pub async fn export_protected(
+    app: AppHandle,
+    window: WebviewWindow,
+    text: DialogText,
+) -> Result<bool, String> {
     let json = {
         let state = app.state::<AppState>();
         let _guard = state.protected_file();
@@ -136,9 +148,9 @@ pub async fn export_protected(app: AppHandle, window: WebviewWindow) -> Result<b
     };
     let target = tauri::async_runtime::spawn_blocking(move || {
         rfd::FileDialog::new()
-            .set_title("Export Protected list")
+            .set_title(&text.title)
             .set_file_name("openjanitor-protected.json")
-            .add_filter("OpenJanitor Protected list", &["json"])
+            .add_filter(&text.file_type, &["json"])
             .set_parent(&window)
             .save_file()
     })
@@ -157,11 +169,12 @@ pub async fn export_protected(app: AppHandle, window: WebviewWindow) -> Result<b
 pub async fn import_protected(
     app: AppHandle,
     window: WebviewWindow,
+    text: DialogText,
 ) -> Result<Option<ProtectedUpdate>, String> {
     let source = tauri::async_runtime::spawn_blocking(move || {
         rfd::FileDialog::new()
-            .set_title("Import Protected list")
-            .add_filter("OpenJanitor Protected list", &["json"])
+            .set_title(&text.title)
+            .add_filter(&text.file_type, &["json"])
             .set_parent(&window)
             .pick_file()
     })
