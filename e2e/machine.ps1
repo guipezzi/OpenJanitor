@@ -249,7 +249,7 @@ switch ($Command) {
         foreach ($path in $state.quarantine.Keys) {
             Assert-That (-not (Test-Path $path)) "$path left its folder"
         }
-        $held = Get-QuarantinedHashes
+        $held = @(Get-QuarantinedHashes)
         foreach ($entry in $state.quarantine.GetEnumerator()) {
             Assert-That ($held -contains $entry.Value) "the quarantine holds $($entry.Key), unchanged"
         }
@@ -264,7 +264,8 @@ switch ($Command) {
     }
 
     'check-quarantine-empty' {
-        $held = Get-QuarantinedHashes
+        # @(...): PowerShell hands back nothing at all for an empty list.
+        $held = @(Get-QuarantinedHashes)
         Assert-That ($held.Count -eq 0) "the quarantine holds no files ($($held.Count) left)"
     }
 
