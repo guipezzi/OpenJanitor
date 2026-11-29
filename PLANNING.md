@@ -1,6 +1,6 @@
 # OpenJanitor — Project Plan
 
-> **Status:** phase 0 done; phase 1 in progress ([§10](#phase-1--mvp-simple-clean)): the app can clean, with quarantine and the Protected list · **Last updated:** 2026-11-22
+> **Status:** phases 0 and 1 done: v0.1.0, the first pre-release, shipped on 2026-11-29 ([§10](#phase-1--mvp-simple-clean)). Next: code signing, then phase 2 (advanced clean) · **Last updated:** 2026-11-29
 >
 > This document is the source of truth for scope and design decisions. Change it through pull requests, like code.
 
@@ -517,6 +517,8 @@ Most of the code will be AI-generated. These rules keep it safe:
 - Apply for free code signing (SignPath Foundation offers it to open source projects) after the first pre-release. Unsigned builds trigger SmartScreen and antivirus warnings.
 
 **Done when:** a non-technical user can install the app, scan, clean, and restore something from quarantine. Phase 1 ends with the v0.1.0 release.
+
+**Done:** [v0.1.0](https://github.com/guipezzi/OpenJanitor/releases/tag/v0.1.0) shipped as a pre-release on 2026-11-29, after the end-to-end test on a fresh runner (D38) and a maintainer's first-time install. Code signing, above, is the one item left: the application to SignPath follows the release.
 
 #### Phase 1 pull requests
 

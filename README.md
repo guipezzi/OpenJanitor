@@ -2,7 +2,7 @@
 
 A free, open source disk cleaner for Windows. No paywalls, no telemetry.
 
-> **Status:** early development, heading for the first pre-release (v0.1.0). The app scans and cleans temporary files, caches, crash reports, and the Recycle Bin, with quarantine, a Protected list, and a history of everything it did.
+> **Status:** the first pre-release, [v0.1.0](https://github.com/guipezzi/OpenJanitor/releases/tag/v0.1.0), is out. The app scans and cleans temporary files, caches, crash reports, and the Recycle Bin, with quarantine, a Protected list, and a history of everything it did.
 
 OpenJanitor finds temporary, obsolete, and unnecessary files and helps you reclaim disk space **safely**:
 
