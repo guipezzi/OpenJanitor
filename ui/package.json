@@ -3,7 +3,7 @@
   "private": true,
   "description": "OpenJanitor user interface (React + TypeScript + Tailwind CSS + shadcn/ui).",
   "license": "GPL-3.0-or-later",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

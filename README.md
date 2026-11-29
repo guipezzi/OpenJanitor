@@ -35,6 +35,7 @@ src-tauri/     desktop app shell (Tauri 2): the window and the commands the UI c
 ui/            user interface (React, TypeScript, Tailwind CSS, shadcn/ui)
 rules/         cleaning rules (TOML), and their translations in rules/locales/
 scripts/       development scripts
+e2e/           end-to-end test of the installed app (GitHub Actions only)
 docs/          extra documentation, such as asset licenses
 ```
 
@@ -70,7 +71,7 @@ cargo install cargo-about --version 0.9.3 --locked --features cli
 npm run build
 ```
 
-This builds the app and the helper in release mode, writes `THIRD-PARTY-NOTICES.txt`, and makes the installer in `target\release\bundle\nsis\`. The first time, Tauri downloads the NSIS tools it needs. Pushing a version tag (`v0.1.0`) runs the same build on GitHub and drafts a release with the installer.
+This builds the app and the helper in release mode, writes `THIRD-PARTY-NOTICES.txt`, and makes the installer in `target\release\bundle\nsis\`. The first time, Tauri downloads the NSIS tools it needs. Pushing a version tag (`v0.1.0`) runs the same build on GitHub, tests the installer end to end, and drafts a release with it.
 
 ## Testing
 
@@ -78,6 +79,8 @@ This builds the app and the helper in release mode, writes `THIRD-PARTY-NOTICES.
 cargo test --workspace
 npm test
 ```
+
+The end-to-end test installs the app and cleans for real, so it only runs on a fresh GitHub Actions runner: on pull requests that touch the installer or `e2e/`, before every release, and on demand under **Actions > End-to-end > Run workflow**. Its screenshots are in the run's `e2e-output` artifact. Don't run `e2e/` on your own computer.
 
 ## Trying the scanner
 

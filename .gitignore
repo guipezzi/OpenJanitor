@@ -12,6 +12,7 @@ dist/
 # the third-party licenses
 /src-tauri/binaries/
 /THIRD-PARTY-NOTICES.txt
+/e2e-output/
 
 # Editors and OS
 .vscode/
