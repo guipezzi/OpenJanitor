@@ -28,6 +28,8 @@ npm run typecheck
 npm test
 ```
 
+Pull requests that touch the installer or `e2e/` also run the end-to-end test on GitHub (about 20 minutes): it installs the app on a fresh runner and cleans for real. It finds buttons and screens by their English text, so if you rename one it uses, update `e2e/app.mjs` or `e2e/run.mjs` too; every release runs the test as well. Never run `e2e/` on your own computer.
+
 ## Dry-run mode
 
 Debug builds default to **dry-run**: destructive operations are reported instead of performed. Set `OJ_DRY_RUN=0` to turn it off on purpose, or `OJ_DRY_RUN=1` to force it on in release builds.

@@ -1,0 +1,95 @@
+name: End-to-end
+
+# Builds the installer, installs it on a fresh Windows runner, and drives the
+# installed app through a real cleanup: the elevated helper, the Recycle Bin,
+# the quarantine, the history, a language switch, and uninstalling (D38).
+#
+# Runs on pull requests that touch the installer or this test, on demand
+# (Actions > End-to-end > Run workflow), and before every release draft
+# (release.yml calls it, then drafts the very installer it tested).
+on:
+  pull_request:
+    paths:
+      - 'e2e/**'
+      - '.github/workflows/e2e.yml'
+      - '.github/workflows/release.yml'
+      - 'src-tauri/tauri.conf.json'
+      - 'src-tauri/tauri.release.conf.json'
+      - 'scripts/stage-helper.mjs'
+      - 'scripts/third-party-notices.mjs'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Install cargo-about (third-party licenses)
+        run: cargo install cargo-about --version 0.9.3 --locked --features cli
+
+      - name: Build the installer
+        run: npm run release:build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+  test:
+    name: Install, clean, and uninstall
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: installer
+
+      - name: Prepare the runner
+        shell: pwsh
+        run: ./e2e/machine.ps1 prepare
+
+      - name: Install
+        shell: pwsh
+        run: ./e2e/machine.ps1 install
+
+      - name: Clean, quarantine, restore, switch language
+        run: node e2e/run.mjs
+
+      - name: Uninstall
+        shell: pwsh
+        run: ./e2e/machine.ps1 uninstall
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-output
+          path: e2e-output
+          if-no-files-found: ignore
