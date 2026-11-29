@@ -8,7 +8,7 @@
 //
 // Screenshots, state, and any failure's details go to e2e-output/ (or
 // $E2E_OUTPUT). Needs Node 22 or later and PowerShell 7 (pwsh).
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -35,6 +35,12 @@ function check(command) {
   console.log(machine(command))
 }
 
+/** Whether openjanitor.exe is running (tasklist names it when it is). */
+function isRunning() {
+  const list = execFileSync('tasklist', ['/FI', 'IMAGENAME eq openjanitor.exe', '/NH'], { encoding: 'utf8' })
+  return list.toLowerCase().includes('openjanitor.exe')
+}
+
 function expect(ok, what) {
   if (!ok) throw new Error(`FAILED: ${what}`)
   console.log(`ok    ${what}`)
@@ -45,21 +51,14 @@ expect(fs.existsSync(installed.exe ?? ''), `the app is installed (${installed.ex
 
 check('seed')
 
-console.log('[e2e] Starting the installed app')
-const child = spawn(installed.exe, [], {
-  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
-  detached: true,
-  stdio: 'ignore',
-})
-let exited = null
-child.on('exit', (code) => (exited = `The app exited with code ${code} before its window opened`))
-child.on('error', (error) => (exited = `The app didn't start: ${error.message}`))
-child.unref()
-
 let cdp
 let app
 try {
-  cdp = await connect({ port: PORT, gone: () => exited })
+  // Unelevated, like a person starts it; WebView2's policy opens the
+  // DevTools port (machine.ps1 prepare).
+  console.log('[e2e] Starting the installed app')
+  check('start-app')
+  cdp = await connect({ port: PORT, gone: () => (isRunning() ? null : 'The app exited before its window opened') })
   app = new App(cdp, outDir)
   await app.ready()
   await app.shot('started')

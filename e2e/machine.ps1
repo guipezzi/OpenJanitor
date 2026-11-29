@@ -16,7 +16,7 @@
 #Requires -Version 7
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('prepare', 'install', 'installed', 'seed', 'check-cleanup', 'seed-quarantine',
+    [ValidateSet('prepare', 'install', 'installed', 'start-app', 'seed', 'check-cleanup', 'seed-quarantine',
         'check-quarantined', 'check-restored', 'check-quarantine-empty', 'stop-app', 'uninstall', 'diagnose')]
     [string] $Command,
     [string] $Installer
@@ -118,14 +118,38 @@ switch ($Command) {
             Write-Host 'UAC: administrators now elevate without a prompt (this runner only).'
         }
 
-        # The test drives the window through WebView2's DevTools port. On a
-        # hosted runner the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS variable
-        # alone didn't open it, so also set WebView2's policy for extra
-        # browser arguments, for openjanitor.exe only.
-        $webview = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-        New-Item -Path $webview -Force | Out-Null
-        Set-ItemProperty $webview -Name 'openjanitor.exe' -Value '--remote-debugging-port=9222'
-        Write-Host "WebView2: openjanitor.exe starts with --remote-debugging-port=9222 (this runner only)."
+        # The test drives the window through WebView2's DevTools port, which
+        # WebView2's policy for extra browser arguments opens, for
+        # openjanitor.exe only. (An elevated app took neither this per-user
+        # policy nor the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS variable, so
+        # the app starts unelevated, and the machine-wide policy is a backup.)
+        foreach ($hive in 'HKCU', 'HKLM') {
+            $webview = "${hive}:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item -Path $webview -Force | Out-Null
+            Set-ItemProperty $webview -Name 'openjanitor.exe' -Value '--remote-debugging-port=9222'
+        }
+        Write-Host 'WebView2: openjanitor.exe starts with --remote-debugging-port=9222 (this runner only).'
+    }
+
+    'start-app' {
+        # The way a person starts it: not elevated, even though this script
+        # is. The app asks for administrator rights itself, through the
+        # helper, when it needs them (D34, D35). A scheduled task with a
+        # limited run level starts it in the signed-in session that way.
+        $state = Read-State
+        $task = 'OpenJanitor e2e'
+        $action = New-ScheduledTaskAction -Execute $state.exe
+        $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+        $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+        Register-ScheduledTask -TaskName $task -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+        Start-ScheduledTask -TaskName $task
+        $until = (Get-Date).AddSeconds(30)
+        while (-not (Get-Process openjanitor -ErrorAction SilentlyContinue) -and (Get-Date) -lt $until) {
+            Start-Sleep -Milliseconds 500
+        }
+        $process = Get-Process openjanitor -ErrorAction SilentlyContinue | Select-Object -First 1
+        Assert-That ($null -ne $process) "the app started (process $($process.Id))"
     }
 
     'install' {
