@@ -51,11 +51,16 @@ const child = spawn(installed.exe, [], {
   detached: true,
   stdio: 'ignore',
 })
+let exited = null
+child.on('exit', (code) => (exited = `The app exited with code ${code} before its window opened`))
+child.on('error', (error) => (exited = `The app didn't start: ${error.message}`))
 child.unref()
 
-const cdp = await connect({ port: PORT })
-const app = new App(cdp, outDir)
+let cdp
+let app
 try {
+  cdp = await connect({ port: PORT, gone: () => exited })
+  app = new App(cdp, outDir)
   await app.ready()
   await app.shot('started')
 
@@ -140,10 +145,17 @@ try {
   await app.shot('portuguese')
 } catch (error) {
   console.error(`[e2e] ${error.message}`)
-  await app.shot('failure').catch(() => {})
-  fs.writeFileSync(path.join(outDir, 'failure.txt'), `${error.stack}\n\n${await app.text().catch(() => '')}`)
+  await app?.shot('failure').catch(() => {})
+  fs.writeFileSync(path.join(outDir, 'failure.txt'), `${error.stack}\n\n${(await app?.text().catch(() => '')) ?? ''}`)
+  // What the machine looked like: processes, the DevTools port, WebView2,
+  // recent application errors, and the screen.
+  try {
+    check('diagnose')
+  } catch (diagnosis) {
+    console.error(`[e2e] Couldn't diagnose: ${diagnosis.message}`)
+  }
   process.exitCode = 1
 } finally {
-  cdp.close()
+  cdp?.close()
   check('stop-app')
 }

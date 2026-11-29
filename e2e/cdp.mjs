@@ -10,18 +10,26 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const isAppPage = (target) =>
   target.type === 'page' && (target.url.includes('tauri.localhost') || target.url.includes('localhost:1420'))
 
-export async function connect({ port = 9222, timeout = 120_000 } = {}) {
+/**
+ * Connects to the app's page. `gone()` can report that the app has exited
+ * (as a message), so waiting stops at once.
+ */
+export async function connect({ port = 9222, timeout = 120_000, gone = () => null } = {}) {
   const start = Date.now()
   let page
+  let last = 'nothing is listening'
   while (!page) {
     try {
       const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
       page = targets.find(isAppPage)
-    } catch {
-      // Not listening yet.
+      last = `pages: ${JSON.stringify(targets.map((target) => `${target.type} ${target.url}`))}`
+    } catch (error) {
+      last = error.cause?.code ?? error.message
     }
     if (page) break
-    if (Date.now() - start > timeout) throw new Error(`No OpenJanitor window on port ${port}`)
+    const exited = gone()
+    if (exited) throw new Error(exited)
+    if (Date.now() - start > timeout) throw new Error(`No OpenJanitor window on port ${port} (${last})`)
     await sleep(500)
   }
 

@@ -17,7 +17,7 @@
 param(
     [Parameter(Mandatory)]
     [ValidateSet('prepare', 'install', 'installed', 'seed', 'check-cleanup', 'seed-quarantine',
-        'check-quarantined', 'check-restored', 'check-quarantine-empty', 'stop-app', 'uninstall')]
+        'check-quarantined', 'check-restored', 'check-quarantine-empty', 'stop-app', 'uninstall', 'diagnose')]
     [string] $Command,
     [string] $Installer
 )
@@ -231,6 +231,48 @@ switch ($Command) {
 
     'stop-app' {
         Stop-App
+    }
+
+    'diagnose' {
+        # After a failure: what was running, what the DevTools port answered,
+        # which WebView2 is installed, recent application errors, and the
+        # screen (this runner's, for a dialog the window may have shown).
+        $ErrorActionPreference = 'Continue'
+        Write-Host '--- Processes'
+        Get-Process openjanitor*, msedgewebview2 -ErrorAction SilentlyContinue |
+            Format-Table Id, ProcessName, SessionId, StartTime, Responding -AutoSize | Out-String | Write-Host
+        Write-Host '--- DevTools'
+        Get-NetTCPConnection -LocalPort 9222 -State Listen -ErrorAction SilentlyContinue |
+            Format-Table LocalAddress, OwningProcess -AutoSize | Out-String | Write-Host
+        try {
+            Invoke-RestMethod 'http://127.0.0.1:9222/json' -TimeoutSec 5 | ConvertTo-Json -Depth 3 | Write-Host
+        } catch {
+            Write-Host "No answer: $($_.Exception.Message)"
+        }
+        Write-Host '--- WebView2'
+        $client = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+        foreach ($key in "HKLM:\SOFTWARE\WOW6432Node\$client", "HKLM:\SOFTWARE\$client", "HKCU:\SOFTWARE\$client") {
+            if (Test-Path $key) { Write-Host "$key pv=$((Get-ItemProperty $key).pv)" }
+        }
+        Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application" -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "EdgeWebView folder: $($_.Name)" }
+        Write-Host '--- Application errors in the last 30 minutes'
+        Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = (Get-Date).AddMinutes(-30) } -MaxEvents 10 -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "$($_.TimeCreated) $($_.ProviderName): $($_.Message)" }
+        Write-Host '--- Screen'
+        try {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bitmap = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path $out 'screen.png'))
+            $graphics.Dispose()
+            $bitmap.Dispose()
+            Write-Host "saved screen.png ($($bounds.Width)x$($bounds.Height))"
+        } catch {
+            Write-Host "No screen capture: $($_.Exception.Message)"
+        }
     }
 
     'uninstall' {
