@@ -16,6 +16,7 @@ import {
   type ProtectedEntry,
   type ProtectedUpdate,
 } from '@/lib/protected'
+import { useRuleText } from '@/lib/rule-texts'
 import type { ScanOverview } from '@/lib/scan'
 
 const KIND_ICONS: Record<EntryKind, typeof File> = {
@@ -35,6 +36,7 @@ interface ProtectedScreenProps {
 /** The Protected list (PLANNING.md section 7.2). */
 export function ProtectedScreen({ active, onOverviewChange }: ProtectedScreenProps) {
   const { t, i18n } = useTranslation()
+  const rules = useRuleText()
   const [entries, setEntries] = useState<ProtectedEntry[] | null>(null)
   const [pattern, setPattern] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -83,7 +85,10 @@ export function ProtectedScreen({ active, onOverviewChange }: ProtectedScreenPro
 
   const doImport = () =>
     run(async () => {
-      const update = await importProtected()
+      const update = await importProtected({
+        title: t('protected.importTitle'),
+        file_type: t('protected.fileType'),
+      })
       if (!update) return
       applied(update)
       setMessage(
@@ -95,7 +100,8 @@ export function ProtectedScreen({ active, onOverviewChange }: ProtectedScreenPro
 
   const doExport = () =>
     run(async () => {
-      if (await exportProtected()) setMessage(t('protected.exported'))
+      const text = { title: t('protected.exportTitle'), file_type: t('protected.fileType') }
+      if (await exportProtected(text)) setMessage(t('protected.exported'))
     })
 
   return (
@@ -158,15 +164,16 @@ export function ProtectedScreen({ active, onOverviewChange }: ProtectedScreenPro
           <ul className="divide-y">
             {entries.map((entry) => {
               const Icon = KIND_ICONS[entry.kind]
-              const name = entry.label ?? entry.value
+              // A rule shows its name in the app's language; the saved
+              // label is the name it had when it was protected.
+              const label = entry.kind === 'rule' && entry.label ? rules.name(entry.value, entry.label) : entry.label
+              const name = label ?? entry.value
               return (
                 <li key={`${entry.kind}:${entry.value}`} className="flex items-center gap-3 px-4 py-3">
                   <Icon className="size-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p
-                      className={
-                        entry.label ? 'truncate text-sm' : 'truncate font-mono text-xs'
-                      }
+                      className={label ? 'truncate text-sm' : 'truncate font-mono text-xs'}
                       title={entry.value}
                     >
                       {name}

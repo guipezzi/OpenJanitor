@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
+import { applyLanguage } from './lib/language'
+import { setRuleTexts } from './lib/rule-texts'
 import {
   cancelClean,
   planClean,
@@ -193,7 +195,10 @@ const oldFile = node(11, 'file', 'old.tmp', 1, 100, {
   rule_id: 'windows.temp.user',
   risk: 'low',
   path: `${TEMP}\\old.tmp`,
-  evidence: [`Found in ${TEMP} by rule windows.temp.user`, 'Last modified 3 days ago'],
+  evidence: [
+    { kind: 'found_by', location: TEMP, rule_id: 'windows.temp.user' },
+    { kind: 'age', seconds: 3 * 86_400 + 600 },
+  ],
 })
 
 async function scanned() {
@@ -261,6 +266,13 @@ describe('App', () => {
     vi.mocked(cancelClean).mockClear()
     vi.mocked(drivesOverview).mockResolvedValue({ drives: [systemDrive, externalDrive] })
     vi.mocked(selectDrives).mockReset()
+  })
+
+  afterEach(() => {
+    act(() => {
+      applyLanguage('en')
+      setRuleTexts({})
+    })
   })
 
   it("doesn't call it tidy when the Windows drive wasn't scanned", async () => {
@@ -511,7 +523,7 @@ describe('App', () => {
       last_modified: 0,
       has_children: false,
       path: 'C:\\$Recycle.Bin',
-      evidence: ['Windows counts 42 items in the Recycle Bin on drive C:'],
+      evidence: [{ kind: 'recycle_bin_items', drive: 'C', items: 42 }, { kind: 'recycle_bin_size' }],
     })
     vi.mocked(scan).mockResolvedValue({
       status: 'completed',
@@ -555,6 +567,8 @@ describe('App', () => {
     const details = screen.getByRole('complementary', { name: 'Details' })
     expect(within(details).getByText('Items')).toBeInTheDocument()
     expect(within(details).queryByText('Last modified')).not.toBeInTheDocument()
+    expect(within(details).getByText('Windows counts 42 items in the Recycle Bin on drive C:')).toBeInTheDocument()
+    expect(within(details).getByText(/^Its size is the one Windows reports/)).toBeInTheDocument()
     expect(within(details).queryByRole('button', { name: 'Open in Explorer' })).not.toBeInTheDocument()
     expect(within(details).queryByRole('button', { name: 'Protect' })).not.toBeInTheDocument()
     fireEvent.click(within(details).getByRole('button', { name: 'Open the Recycle Bin' }))
@@ -788,10 +802,38 @@ describe('App', () => {
     expect(within(details).getByText('File')).toBeInTheDocument()
     expect(within(details).getByText(/Files programs create while running/)).toBeInTheDocument()
     expect(within(details).getByText('Last modified 3 days ago')).toBeInTheDocument()
+    expect(within(details).getByText(`Found in ${TEMP} by the rule “User temporary files”`)).toBeInTheDocument()
     expect(within(details).getByText(`${TEMP}\\old.tmp`)).toBeInTheDocument()
 
     fireEvent.click(within(details).getByRole('button', { name: 'Open in Explorer' }))
     expect(revealInExplorer).toHaveBeenCalledWith(1, 11)
+  })
+
+  it('switches results on screen to Portuguese, rule names and evidence included', async () => {
+    setRuleTexts({
+      'pt-BR': {
+        'windows.temp.user': {
+          name: 'Arquivos temporários do usuário',
+          description: 'Arquivos que os programas criam enquanto estão em execução.',
+        },
+      },
+    })
+    await scanned()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand User temporary files' }))
+    fireEvent.click(await screen.findByText('old.tmp'))
+
+    act(() => applyLanguage('pt-BR'))
+
+    const details = screen.getByRole('complementary', { name: 'Detalhes' })
+    expect(within(details).getByText('Arquivo')).toBeInTheDocument()
+    expect(within(details).getByText(/^Arquivos que os programas criam/)).toBeInTheDocument()
+    expect(within(details).getByText('Arquivos temporários do usuário')).toBeInTheDocument()
+    expect(
+      within(details).getByText(`Encontrado em ${TEMP} pela regra “Arquivos temporários do usuário”`),
+    ).toBeInTheDocument()
+    expect(within(details).getByText('Modificado pela última vez há 3 dias')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Recolher Arquivos temporários do usuário' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Limpar…' })).toBeInTheDocument()
   })
 
   it('protects an item from its details and keeps the selection', async () => {

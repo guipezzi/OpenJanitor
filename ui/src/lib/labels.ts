@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import en from '../locales/en.json'
 import { formatDate } from './format'
+import { useRuleText } from './rule-texts'
 import type { NodeView } from './scan'
 
 type CategoryId = keyof typeof en.categories
@@ -17,16 +18,19 @@ export function useCategoryName() {
 }
 
 /**
- * A node's display name. Categories have translated names, a Recycle Bin is
- * named after its drive, and quarantine batches after their cleanup's date;
- * rule, folder, and file names are shown as they are. (Rule names get
- * translations through rules/locales later.)
+ * A node's display name. Categories and rules have translated names, a
+ * Recycle Bin is named after its drive, and quarantine batches after their
+ * cleanup's date; folder and file names are shown as they are.
  */
 export function useNodeLabel() {
   const { t, i18n } = useTranslation()
+  const rules = useRuleText()
   return (node: NodeView): string => {
     if (node.kind === 'category' && isKnownCategory(node.name)) {
       return t(`categories.${node.name}`)
+    }
+    if (node.kind === 'rule') {
+      return rules.name(node.rule_id, node.name)
     }
     if (node.kind === 'recycle_bin') {
       return t('results.binDrive', { drive: node.name })

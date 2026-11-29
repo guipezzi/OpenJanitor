@@ -10,7 +10,7 @@ use oj_safety::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::age::{DEFAULT_MIN_AGE, describe};
+use crate::age::DEFAULT_MIN_AGE;
 use crate::rule::{App, CompiledRule, Level, RECYCLE_BIN, Risk, RuleSet};
 use crate::vars::{Vars, expand};
 
@@ -83,10 +83,32 @@ pub struct Finding {
     /// Seconds since the Unix epoch. 0 for a Recycle Bin.
     pub last_modified: u64,
     pub needs_admin: bool,
-    /// Human-readable reasons, shown in the details panel.
-    pub evidence: Vec<String>,
+    /// Why it was found, shown in the details panel.
+    pub evidence: Vec<Evidence>,
     #[serde(skip)]
     pub target: Target,
+}
+
+/// One reason a finding was found, for the details panel. It's data, not a
+/// sentence: the UI writes it in the user's language (D37).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Evidence {
+    /// A rule found it under one of its locations.
+    FoundBy {
+        /// The location, for display only.
+        location: String,
+        rule_id: String,
+    },
+    /// How long before the scan it last changed.
+    Age { seconds: u64 },
+    /// It has other hard links, so deleting it frees no space.
+    HardLinks { links: u32 },
+    /// How many items Windows counts in a drive's Recycle Bin.
+    RecycleBinItems { drive: char, items: u64 },
+    /// A Recycle Bin's size is the one Windows reports for the deleted
+    /// files, which can differ a little from the space they take.
+    RecycleBinSize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -429,11 +451,11 @@ impl Scanner<'_> {
             last_modified: 0,
             needs_admin: rule.needs_admin,
             evidence: vec![
-                format!(
-                    "Windows counts {} items in the Recycle Bin on drive {drive}:",
-                    contents.items
-                ),
-                "Its size is the one Windows reports for the deleted files, which can differ a little from the space they take on disk".into(),
+                Evidence::RecycleBinItems {
+                    drive,
+                    items: contents.items,
+                },
+                Evidence::RecycleBinSize,
             ],
             target: Target::RecycleBin { drive, contents },
         };
@@ -490,14 +512,18 @@ fn make_finding(
 ) -> Finding {
     let rule = &compiled.rule;
     let mut evidence = vec![
-        format!("Found in {} by rule {}", root.display(), rule.id),
-        format!("Last modified {} ago", describe(age)),
+        Evidence::FoundBy {
+            location: root.display().to_string(),
+            rule_id: rule.id.clone(),
+        },
+        Evidence::Age {
+            seconds: age.as_secs(),
+        },
     ];
     if snapshot.links > 1 {
-        evidence.push(format!(
-            "Has {} hard links, so deleting it frees no space",
-            snapshot.links
-        ));
+        evidence.push(Evidence::HardLinks {
+            links: snapshot.links,
+        });
     }
     Finding {
         id,

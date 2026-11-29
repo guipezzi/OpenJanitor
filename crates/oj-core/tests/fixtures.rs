@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use common::{FakeMachine, junction, new_file, old_file, set_age, write_file};
-use oj_core::{Plan, Policy, RuleSet, RuleStatus, RunningPrograms, ScanResults, Target};
+use oj_core::{Evidence, Plan, Policy, RuleSet, RuleStatus, RunningPrograms, ScanResults, Target};
 use oj_safety::ProtectedList;
 
 fn bundled() -> RuleSet {
@@ -80,7 +80,12 @@ fn hard_linked_files_count_as_freeing_nothing() {
         .find(|f| f.path == temp.join("a.bin"))
         .unwrap();
     assert_eq!(finding.size_on_disk, 0);
-    assert!(finding.evidence.iter().any(|e| e.contains("hard links")));
+    assert!(finding.evidence.contains(&Evidence::HardLinks { links: 2 }));
+    assert!(matches!(
+        &finding.evidence[..2],
+        [Evidence::FoundBy { rule_id, .. }, Evidence::Age { seconds }]
+            if rule_id == "windows.temp.user" && *seconds > 86_400
+    ));
 }
 
 #[test]

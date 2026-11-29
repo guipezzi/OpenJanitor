@@ -72,6 +72,7 @@ Commercial cleaners usually lock their most useful features behind a paywall. Op
 | D34 | Elevated helper  | A cleanup's admin-only files go to `openjanitor-helper.exe`, started with one UAC prompt right after the confirmation. It talks to the app over a private named pipe (each side checks which process is on the other end) and re-checks every file itself against OpenJanitor's own rules, which may only look in machine-wide folders. A "no" to the prompt, or a helper that fails, leaves those files alone and cleans the rest. It also works when another account's administrator approves the prompt. Admin-only files the policy would quarantine stay left out: the system quarantine moves to phase 2. Scanning with admin rights ("Check with admin rights", a second prompt) is PR 11b ([§4.6](#46-privilege-model)) |
 | D35 | Scanning with admin rights | When the scan couldn't look everywhere, the results note lists every such rule (found something or not) and offers *Check with admin rights*: one UAC prompt, then the helper scans the admin rules only, reading, with the user's drives, minimum age, and Protected list. Their results replace the old ones under a new scan id, so the selection starts over and the notice says so; the scan time stays the original one. A "no" or a stop changes nothing. Cleaning what it found asks again (D34) ([§4.6](#46-privilege-model)) |
 | D36 | Release          | Per-machine NSIS installer with the helper next to the app; uninstalling keeps the user's data (settings, history, quarantine). A tag `vX.Y.Z` builds it on GitHub Actions and drafts a pre-release with the installer and its SHA-256, for a maintainer to publish. Third-party licenses come from cargo-about and the UI's npm packages, ship next to the app, and open from Settings > About. v0.1.0 ships unsigned (the README explains SmartScreen); code signing follows. Windows 11 Home has no Windows Sandbox, so the end-to-end test runs on a fresh GitHub Actions runner, plus a maintainer's own install. pt-BR covers the UI, rule names and descriptions, and the details' evidence; the language follows Windows, with a choice in Settings ([§10](#phase-1--mvp-simple-clean)) |
+| D37 | pt-BR            | The language follows the Windows display language (any Portuguese is pt-BR, anything else English), with a choice in Settings saved in `settings.json` (format 3). Like the theme, it falls back to the system's when the file can't be read, and it switches at once. Rule names and descriptions come from `rules/locales/pt-BR.toml` (a test checks that every rule is there), and the UI looks them up by rule id, so results already on screen switch too. Evidence is data (location and rule, age, hard links, Recycle Bin items) that the UI writes as sentences; the helper protocol goes to version 3. Error details from Rust stay in English for now: their headings are translated, and Windows' own messages already come in its language. Translating them through error codes is phase 2. The CLI, README, and docs stay in English (D4). The words follow Windows' own Portuguese (Lixeira, Explorador de Arquivos, unidade, excluir) ([§7.7](#77-internationalization)) |
 
 ## 4. Safety model
 
@@ -281,7 +282,7 @@ struct Finding {
     file_count: u64,
     last_modified: SystemTime,
     needs_admin: bool,
-    evidence: Vec<String>,   // human-readable reasons for the details panel
+    evidence: Vec<Evidence>, // why it was found, as data the UI words (D37)
 }
 ```
 
@@ -390,12 +391,13 @@ Uses the same tree component, with **Restore** and **Delete now** actions. It sh
   - Opening an entry loads its files, a page at a time, with each one's result and, for skipped files, the reason. Entries older than 90 days say their file details are gone (D30).
   - The total freed counts real cleanups and quarantine deletions only, never test runs.
   - Lines that can't be read are counted and shown as a warning, and left as they are.
-- **Settings** (D31): one screen in three sections. Drives (PR 10), language (PR 12), and advanced mode (phase 2) join later.
+- **Settings** (D31): one screen in sections. The drives to scan are chosen on the Clean screen (PR 10); advanced mode joins in phase 2.
   - **Cleaning:** the minimum file age (24 hours, 3, 7, or 30 days), a floor on every rule's own ([§4.3](#43-traversal-rules)). It applies from the next scan.
   - **Quarantine:** "Always use the quarantine" (off by default), and the retention for medium (7, 14, or 30 days) and review (30, 60, or 90 days) files ([§4.5](#45-quarantine)). It applies from the next cleanup.
   - **Appearance:** the theme (system, light, or dark). The window's title bar follows it too.
+  - **Language** (D37): system (the Windows display language), English, or Português (Brasil). It switches at once.
   - **Storage:** `settings.json` in `%LOCALAPPDATA%\OpenJanitor`, saved atomically, with a format version. Every change saves at once; there's no Save button. "Restore defaults" puts every setting back.
-  - **A damaged file fails closed,** like the Protected list: scanning and cleaning refuse and say why, and the Settings screen offers "Restore defaults". Falling back to defaults silently could make the app less careful than the user chose (deleting what they asked to quarantine). Only the theme falls back, to the system's. Values outside the choices above count as damage too.
+  - **A damaged file fails closed,** like the Protected list: scanning and cleaning refuse and say why, and the Settings screen offers "Restore defaults". Falling back to defaults silently could make the app less careful than the user chose (deleting what they asked to quarantine). Only the theme and the language fall back, to the system's. Values outside the choices above count as damage too.
 
 ### 7.5 Progressive disclosure
 
@@ -407,7 +409,9 @@ Light and dark themes, following the Windows setting by default. Visual assets (
 
 ### 7.7 Internationalization
 
-Every UI string goes through `react-i18next` keys from the first commit, with only `en.json` at first. Rule names and descriptions are translated through `rules/locales/`. The pt-BR translation ships at the end of phase 1, once the phase 1 screens are stable (D20).
+Every UI string goes through `react-i18next` keys, in `en.json` and `pt-BR.json` (a test checks that both have the same keys and placeholders). Rule names and descriptions are translated through `rules/locales/<lang>.toml`, keyed by rule id; scans report them in English and the UI looks them up, so results on screen follow a language switch. The details panel's evidence is data the UI words, and numbers, sizes, and dates follow the language too. The pt-BR translation ships at the end of phase 1 (D20, D37).
+
+Still in English: error details from Rust (under translated headings; Windows' own messages come in its language), the name a restored file gets beside its replacement ("(restored)"), the command-line tool, and the docs.
 
 ### 7.8 Disk usage visualization
 
@@ -557,6 +561,7 @@ Small PRs in four blocks. Each one leaves the app working. The Clean button only
 - The system quarantine (`%PROGRAMDATA%\OpenJanitor\Quarantine`, D22): locked-down permissions, restoring and deleting through the helper, and purging expired items (D25). Until then, admin-only files that would go to quarantine are left out (D34)
 - Leftover detection, `Windows.old`, Windows Update cache, DISM, Installer orphans, developer caches, Downloads installers ([§6.2](#62-advanced-clean-phase-2))
 - Advanced mode
+- Error details in the user's language: Rust sends error codes and values, and the UI words them (D37)
 
 ### Phase 3 — Space analysis
 

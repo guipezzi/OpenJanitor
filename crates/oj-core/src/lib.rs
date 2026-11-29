@@ -18,6 +18,7 @@ pub mod rule;
 pub mod running;
 pub mod scan;
 pub mod settings;
+pub mod translations;
 pub mod vars;
 
 pub use clean::{
@@ -43,7 +44,9 @@ pub use results::{ChildPage, DriveTally, NodeId, NodeKind, NodeView, ScanResults
 pub use rule::{App, CompiledRule, Level, RECYCLE_BIN, Risk, Rule, RuleError, RuleSet};
 pub use running::RunningPrograms;
 pub use scan::{
-    Finding, RuleReport, RuleStatus, ScanOptions, ScanProgress, ScanReport, Scanner, Target,
+    Evidence, Finding, RuleReport, RuleStatus, ScanOptions, ScanProgress, ScanReport, Scanner,
+    Target,
 };
-pub use settings::{Settings, SettingsChoices, SettingsError, Theme};
+pub use settings::{Language, Settings, SettingsChoices, SettingsError, Theme};
+pub use translations::{RuleText, RuleTexts, TranslationError, bundled_rule_texts};
 pub use vars::{EnvVars, Vars};

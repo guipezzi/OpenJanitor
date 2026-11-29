@@ -1,4 +1,13 @@
-import { Archive, BrushCleaning, Check, Palette, RotateCcw, TriangleAlert, type LucideIcon } from 'lucide-react'
+import {
+  Archive,
+  BrushCleaning,
+  Check,
+  Languages,
+  Palette,
+  RotateCcw,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -14,6 +23,7 @@ import {
   type Settings,
   type SettingsOverview,
 } from '@/lib/settings'
+import { applyLanguage, LANGUAGE_NAMES, LANGUAGES } from '@/lib/language'
 import { applyTheme, type ThemeChoice } from '@/lib/theme'
 
 const THEMES: ThemeChoice[] = ['system', 'light', 'dark']
@@ -55,11 +65,16 @@ export function SettingsScreen({ active }: SettingsScreenProps) {
     }
   }, [active])
 
-  // A damaged file falls back to the system theme; nothing else does.
+  // A damaged file falls back to the system theme and language; nothing
+  // else does.
   const theme = settings?.theme
+  const language = settings?.language
   useEffect(() => {
     if (overview) applyTheme(theme ?? 'system')
   }, [overview, theme])
+  useEffect(() => {
+    if (overview) applyLanguage(language ?? 'system')
+  }, [overview, language])
 
   const save = (action: () => Promise<Settings>, optimistic?: Settings) => {
     const id = ++latest.current
@@ -207,6 +222,22 @@ export function SettingsScreen({ active }: SettingsScreenProps) {
                     label: t(`settings.appearance.${value}`),
                   }))}
                   onChange={(value) => change({ theme: value })}
+                />
+              )}
+            </Field>
+          </Section>
+
+          <Section icon={Languages} title={t('settings.language.title')}>
+            <Field label={t('settings.language.language')} hint={t('settings.language.hint')}>
+              {(id) => (
+                <ChoiceGroup
+                  labelledBy={id}
+                  value={settings.language}
+                  choices={[
+                    { value: 'system' as const, label: t('settings.language.system') },
+                    ...LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value], lang: value })),
+                  ]}
+                  onChange={(value) => change({ language: value })}
                 />
               )}
             </Field>

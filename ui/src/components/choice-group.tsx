@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils'
 export interface Choice<T extends string> {
   value: T
   label: string
+  /** The label's language, when it isn't the app's (a language's own name). */
+  lang?: string
 }
 
 interface ChoiceGroupProps<T extends string> {
@@ -37,6 +39,7 @@ export function ChoiceGroup<T extends string>({
         <RadioGroup.Item
           key={choice.value}
           value={choice.value}
+          lang={choice.lang}
           className={cn(
             'rounded-md px-3 py-1.5 text-sm text-muted-foreground outline-none',
             'hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',

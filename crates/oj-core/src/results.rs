@@ -14,7 +14,7 @@ use oj_safety::ProtectedList;
 use serde::Serialize;
 
 use crate::rule::Risk;
-use crate::scan::{Finding, ScanReport, Target, drive_letter};
+use crate::scan::{Evidence, Finding, ScanReport, Target, drive_letter};
 
 /// A node's number, valid for the results it came from.
 pub type NodeId = u32;
@@ -68,7 +68,7 @@ pub struct NodeView {
     pub path: Option<String>,
     /// Why a file was flagged, for the details panel.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub evidence: Vec<String>,
+    pub evidence: Vec<Evidence>,
     /// Quarantine tree only: when the files went into quarantine, in
     /// seconds since the Unix epoch.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -703,7 +703,10 @@ mod tests {
                     file_count: 1,
                     last_modified: 1_000 + index as u64,
                     needs_admin: rule.needs_admin,
-                    evidence: vec![format!("evidence for {relative}")],
+                    evidence: vec![Evidence::FoundBy {
+                        location: relative.to_string(),
+                        rule_id: rule_id.into(),
+                    }],
                     target: Target::File(FileSnapshot {
                         path,
                         len: size,
@@ -780,7 +783,13 @@ mod tests {
         assert_eq!(names(&files), ["b.log", "c.log"]);
         assert_eq!(files[0].kind, NodeKind::File);
         assert!(!files[0].has_children);
-        assert_eq!(files[0].evidence, ["evidence for setup\\b.log"]);
+        assert_eq!(
+            files[0].evidence,
+            [Evidence::FoundBy {
+                location: "setup\\b.log".into(),
+                rule_id: "temp.user".into(),
+            }]
+        );
         assert_eq!(inside[0].last_modified, 1_002);
     }
 

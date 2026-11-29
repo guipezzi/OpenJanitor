@@ -136,6 +136,9 @@
     "imported_other": "Added {{count, number}} items from the file.",
     "importedNone": "Everything in that file was already protected.",
     "exported": "Saved a copy of your Protected list.",
+    "importTitle": "Import Protected list",
+    "exportTitle": "Export Protected list",
+    "fileType": "OpenJanitor Protected list",
     "comesBack": "Items you stop protecting show up again on the next scan.",
     "added": "Added {{date}}",
     "error": "Couldn't update the Protected list",
@@ -183,6 +186,12 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
+    },
+    "language": {
+      "title": "Language",
+      "language": "App language",
+      "hint": "System follows the Windows display language.",
+      "system": "System"
     },
     "about": {
       "title": "About",
@@ -419,6 +428,15 @@
     "openRecycleBin": "Open the Recycle Bin",
     "protect": "Protect",
     "protectHint": "Never show or clean this again. You can undo it on the Protected screen.",
+    "evidence": {
+      "foundBy": "Found in {{location}} by the rule “{{rule}}”",
+      "age": "Last modified {{age}}",
+      "hardLinks_one": "Has {{count, number}} hard link, so deleting it frees no space",
+      "hardLinks_other": "Has {{count, number}} hard links, so deleting it frees no space",
+      "binItems_one": "Windows counts {{count, number}} item in the Recycle Bin on drive {{drive}}",
+      "binItems_other": "Windows counts {{count, number}} items in the Recycle Bin on drive {{drive}}",
+      "binSize": "Its size is the one Windows reports for the deleted files, which can differ a little from the space they take on disk"
+    },
     "kind": {
       "category": "Category",
       "rule": "Rule",

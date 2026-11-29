@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use oj_core::elevated::merge_elevated;
 use oj_core::{
     CancelToken, ChildPage, ElevatedError, EnvVars, HelperMessage, Level, NodeId, RuleSet,
-    ScanOptions, ScanProgress, ScanReport, Scanner,
+    RuleTexts, ScanOptions, ScanProgress, ScanReport, Scanner, bundled_rule_texts,
 };
 use oj_safety::{DenyList, SystemPaths, WindowsRecycleBin};
 use oj_safety::{Mode, ProtectedList};
@@ -185,6 +185,13 @@ pub fn open_recycle_bin() -> Result<(), String> {
         .spawn()
         .map_err(|e| format!("Couldn't open the Recycle Bin: {e}"))?;
     Ok(())
+}
+
+/// The bundled rules' names and descriptions in each translated language
+/// (D37). Scans report them in English; the UI looks them up by rule id.
+#[tauri::command]
+pub fn rule_texts() -> Result<RuleTexts, String> {
+    bundled_rule_texts().map_err(|e| e.to_string())
 }
 
 fn run_scan(

@@ -11,11 +11,13 @@ import { planClean, type CleanPlan } from '@/lib/clean'
 import { formatBytes } from '@/lib/format'
 import { useNodeLabel } from '@/lib/labels'
 import { protectItem } from '@/lib/protected'
+import { useRuleText } from '@/lib/rule-texts'
 import {
   couldNotRead,
   openRecycleBin,
   revealInExplorer,
   type NodeView,
+  type RuleReport,
   type ScanOverview,
 } from '@/lib/scan'
 import { recommended, tallyAll, toggle } from '@/lib/selection'
@@ -48,6 +50,7 @@ export function ResultsView({
   const { t, i18n } = useTranslation()
   const locale = i18n.language
   const label = useNodeLabel()
+  const ruleTexts = useRuleText()
   const tree = useResultsTree(overview)
   const [choices, setChoices] = useState<ReadonlyMap<number, boolean>>(() => new Map())
   const [focused, setFocused] = useState<NodeView | null>(null)
@@ -76,18 +79,15 @@ export function ResultsView({
   // A rule that needs admin rights and couldn't read its folders found
   // nothing because it couldn't look, not because there's nothing there.
   const listFormat = new Intl.ListFormat(locale, { type: 'conjunction' })
-  const protectedRules = overview.rules
-    .filter((rule) => rule.status === 'protected')
-    .map((rule) => rule.name)
-  const elsewhere = overview.rules
-    .filter((rule) => rule.status === 'not_selected')
-    .map((rule) => rule.name)
+  const name = (rule: RuleReport) => ruleTexts.name(rule.rule_id, rule.name)
+  const protectedRules = overview.rules.filter((rule) => rule.status === 'protected').map(name)
+  const elsewhere = overview.rules.filter((rule) => rule.status === 'not_selected').map(name)
   const empty = overview.rules.filter(
     (rule) => rule.findings === 0 && rule.status !== 'protected' && rule.status !== 'not_selected',
   )
   // Every rule that couldn't look everywhere, whether or not it found something.
-  const notChecked = overview.rules.filter(couldNotRead).map((rule) => rule.name)
-  const nothingFound = empty.filter((rule) => !couldNotRead(rule)).map((rule) => rule.name)
+  const notChecked = overview.rules.filter(couldNotRead).map(name)
+  const nothingFound = empty.filter((rule) => !couldNotRead(rule)).map(name)
 
   // A category picked in the chart: show its details and take the keyboard
   // to its row in the tree.

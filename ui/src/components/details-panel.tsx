@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 
 import { RiskBadge } from '@/components/risk-badge'
 import { Button } from '@/components/ui/button'
-import { formatBytes, formatCount, formatDate } from '@/lib/format'
+import { formatBytes, formatCount, formatDate, formatElapsed } from '@/lib/format'
 import { useNodeLabel } from '@/lib/labels'
-import { couldNotRead, isRecycleBin, type NodeView, type RuleReport } from '@/lib/scan'
+import { useRuleText } from '@/lib/rule-texts'
+import { couldNotRead, isRecycleBin, type Evidence, type NodeView, type RuleReport } from '@/lib/scan'
 import { isRecommended } from '@/lib/selection'
 import { cn } from '@/lib/utils'
 
@@ -32,8 +33,27 @@ export function DetailsPanel({
 }: DetailsPanelProps) {
   const { t, i18n } = useTranslation()
   const label = useNodeLabel()
+  const rules = useRuleText()
   const locale = i18n.language
   const [revealError, setRevealError] = useState<{ id: number; message: string } | null>(null)
+
+  const explain = (evidence: Evidence): string => {
+    switch (evidence.kind) {
+      case 'found_by':
+        return t('details.evidence.foundBy', {
+          location: evidence.location,
+          rule: rules.name(evidence.rule_id, rule?.rule_id === evidence.rule_id ? rule.name : evidence.rule_id),
+        })
+      case 'age':
+        return t('details.evidence.age', { age: formatElapsed(evidence.seconds, locale) })
+      case 'hard_links':
+        return t('details.evidence.hardLinks', { count: evidence.links })
+      case 'recycle_bin_items':
+        return t('details.evidence.binItems', { count: evidence.items, drive: `${evidence.drive}:` })
+      case 'recycle_bin_size':
+        return t('details.evidence.binSize')
+    }
+  }
 
   if (!node) {
     return (
@@ -57,6 +77,7 @@ export function DetailsPanel({
   // The Recycle Bin is counted in items, has no dates, and is protected
   // only as a whole rule.
   const bin = isRecycleBin(node)
+  const ruleText = rule && rules.describe(rule)
 
   return (
     <aside
@@ -92,10 +113,10 @@ export function DetailsPanel({
             <dd>{formatDate(node.last_modified, locale)}</dd>
           </>
         )}
-        {rule && node.kind !== 'rule' && (
+        {ruleText && node.kind !== 'rule' && (
           <>
             <dt className="text-muted-foreground">{t('details.rule')}</dt>
-            <dd>{rule.name}</dd>
+            <dd>{ruleText.name}</dd>
           </>
         )}
         {node.path && (
@@ -106,16 +127,16 @@ export function DetailsPanel({
         )}
       </dl>
 
-      {rule && (
+      {ruleText && (
         <section className="space-y-2 text-sm">
           <h4 className="font-medium">{t('details.why')}</h4>
-          <p className="text-muted-foreground">{rule.description}</p>
+          <p className="text-muted-foreground">{ruleText.description}</p>
           {node.evidence && node.evidence.length > 0 && (
             <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-              {node.evidence.map((line) => (
+              {node.evidence.map((evidence, index) => (
                 // Words stay whole; only a long path breaks where it must.
-                <li key={line} className="wrap-anywhere">
-                  {line}
+                <li key={index} className="wrap-anywhere">
+                  {explain(evidence)}
                 </li>
               ))}
             </ul>

@@ -32,12 +32,14 @@ use crate::age::DEFAULT_MIN_AGE;
 use crate::clean::{note_folders, remove_empty_folders};
 use crate::rule::{CompiledRule, Level, RuleSet};
 use crate::scan::{
-    Finding, RuleReport, ScanOptions, ScanProgress, ScanReport, Scanner, Target, relative_path,
+    Evidence, Finding, RuleReport, ScanOptions, ScanProgress, ScanReport, Scanner, Target,
+    relative_path,
 };
 use crate::vars::{Vars, expand};
 
 /// The request format this version speaks, in each request's `version`.
-pub const PROTOCOL_VERSION: u32 = 2;
+/// Version 3 sends a scanned file's evidence as data (D37).
+pub const PROTOCOL_VERSION: u32 = 3;
 
 /// The only variables an elevated rule's locations may use: machine-wide
 /// folders. Never a user's profile, which may not even be the helper's.
@@ -137,7 +139,7 @@ pub struct ScanRequest {
 pub struct ScannedFile {
     pub item: ElevatedItem,
     pub size_on_disk: u64,
-    pub evidence: Vec<String>,
+    pub evidence: Vec<Evidence>,
 }
 
 /// Everything the helper is asked to do, sent as the first line.
