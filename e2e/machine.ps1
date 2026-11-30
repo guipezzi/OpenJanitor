@@ -4,10 +4,15 @@
     app, creates files for it to clean, and checks the disk afterward.
 
 .DESCRIPTION
-    Made for a disposable GitHub Actions runner. It installs software for all
-    users, lets administrators elevate without a UAC prompt, empties the
-    Recycle Bin (through the app), and deletes files. Don't run it on your
-    own computer.
+    Made for a disposable GitHub Actions runner. It creates an administrator
+    account, installs software for all users, lets administrators elevate
+    without a UAC prompt, empties that account's Recycle Bin (through the
+    app), and deletes files. Don't run it on your own computer.
+
+    The app runs under that account (oj-e2e) and not the runner's, because
+    the runner's programs may always have administrator rights. Windows
+    starts an administrator's apps without them, as on a person's computer,
+    and 'start-app' checks that it did.
 
     e2e/run.mjs calls it between the steps it takes in the app's window.
     What it creates is noted in e2e-output/state.json, so later commands can
@@ -30,14 +35,25 @@ $out = if ($env:E2E_OUTPUT) { $env:E2E_OUTPUT } else { Join-Path $root 'e2e-outp
 New-Item -ItemType Directory -Force $out | Out-Null
 $statePath = Join-Path $out 'state.json'
 
-# Everything the test creates has "oj-e2e" in its name. The user's temporary
-# folder is the one the app scans, by its full name: the runner's own %TEMP%
-# names the same folder in short 8.3 form (C:\Users\RUNNER~1\...).
-$userTemp = Join-Path $env:LOCALAPPDATA 'Temp'
+# The account the app runs under. Its password only exists on this runner,
+# encrypted for the runner's account, outside the folder that's uploaded.
+$testUser = 'oj-e2e'
+$credentialPath = Join-Path ([System.IO.Path]::GetTempPath()) 'oj-e2e-credential.xml'
+
+$account = Get-LocalUser $testUser -ErrorAction SilentlyContinue
+$profileDir = $null
+if ($account) {
+    $profileKey = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$($account.SID.Value)"
+    if (Test-Path $profileKey) { $profileDir = (Get-ItemProperty $profileKey).ProfileImagePath }
+}
+
+# Everything the test creates has "oj-e2e" in its name.
+$local = Join-Path $(if ($profileDir) { $profileDir } else { 'C:\oj-e2e-no-profile-yet' }) 'AppData\Local'
+$userTemp = Join-Path $local 'Temp'
 $userDir = Join-Path $userTemp 'oj-e2e-user'
 $systemDir = Join-Path $env:WINDIR 'Temp\oj-e2e-system'
 $quarantineDir = Join-Path $userTemp 'oj-e2e-quarantine'
-$appData = Join-Path $env:LOCALAPPDATA 'OpenJanitor'
+$appData = Join-Path $local 'OpenJanitor'
 $store = Join-Path $appData 'Quarantine'
 
 function Stop-WithError([string] $message) {
@@ -73,9 +89,146 @@ function New-OldFile([string] $path, [int] $kilobytes) {
     (Get-FileHash $path -Algorithm SHA256).Hash
 }
 
+# Starting programs as the test account, and reading whether a process has
+# administrator rights. CreateProcessWithLogonW gives an administrator's
+# program the rights UAC starts it with, and that account's own environment
+# and profile.
+function Import-Native {
+    if ('OjE2e' -as [type]) { return }
+    Add-Type -IgnoreWarnings -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class OjE2e
+{
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct StartupInfo
+    {
+        public int Size;
+        public string Reserved, Desktop, Title;
+        public int X, Y, XSize, YSize, XCountChars, YCountChars, FillAttribute, Flags;
+        public short ShowWindow, Reserved2Size;
+        public IntPtr Reserved2, StdInput, StdOutput, StdError;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ProcessInformation
+    {
+        public IntPtr Process, Thread;
+        public int ProcessId, ThreadId;
+    }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateProcessWithLogonW(string user, string domain, string password, int logonFlags,
+        string application, StringBuilder commandLine, int creationFlags, IntPtr environment, string directory,
+        ref StartupInfo startup, out ProcessInformation process);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern int WaitForSingleObject(IntPtr handle, int milliseconds);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetExitCodeProcess(IntPtr process, out int code);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern IntPtr OpenProcess(int access, bool inherit, int processId);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool OpenProcessToken(IntPtr process, int access, out IntPtr token);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool GetTokenInformation(IntPtr token, int kind, out int value, int size, out int needed);
+
+    const int WithProfile = 1;
+
+    static ProcessInformation Launch(string user, string password, string commandLine, string directory)
+    {
+        var startup = new StartupInfo();
+        startup.Size = Marshal.SizeOf(typeof(StartupInfo));
+        ProcessInformation process;
+        if (!CreateProcessWithLogonW(user, ".", password, WithProfile, null, new StringBuilder(commandLine), 0,
+                IntPtr.Zero, directory, ref startup, out process))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        CloseHandle(process.Thread);
+        return process;
+    }
+
+    /// <summary>Starts a program and returns its process id.</summary>
+    public static int Start(string user, string password, string commandLine, string directory)
+    {
+        var process = Launch(user, password, commandLine, directory);
+        CloseHandle(process.Process);
+        return process.ProcessId;
+    }
+
+    /// <summary>Runs a program to its end and returns its exit code.</summary>
+    public static int Run(string user, string password, string commandLine, string directory, int milliseconds)
+    {
+        var process = Launch(user, password, commandLine, directory);
+        try
+        {
+            if (WaitForSingleObject(process.Process, milliseconds) != 0)
+                throw new TimeoutException("It didn't finish in time.");
+            int code;
+            if (!GetExitCodeProcess(process.Process, out code))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            return code;
+        }
+        finally
+        {
+            CloseHandle(process.Process);
+        }
+    }
+
+    static int Token(int processId, int kind)
+    {
+        IntPtr process = OpenProcess(0x1000, false, processId); // query limited information
+        if (process == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+        try
+        {
+            IntPtr token;
+            if (!OpenProcessToken(process, 8, out token)) // query
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            try
+            {
+                int value, needed;
+                if (!GetTokenInformation(token, kind, out value, 4, out needed))
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                return value;
+            }
+            finally { CloseHandle(token); }
+        }
+        finally { CloseHandle(process); }
+    }
+
+    /// <summary>Whether a process has administrator rights (TokenElevation).</summary>
+    public static bool IsElevated(int processId) { return Token(processId, 20) != 0; }
+
+    /// <summary>1: the account has no split rights; 2: full; 3: limited (TokenElevationType).</summary>
+    public static int ElevationType(int processId) { return Token(processId, 18); }
+}
+'@
+}
+
+function Get-TestPassword {
+    (Import-Clixml $credentialPath).GetNetworkCredential().Password
+}
+
+# Runs a program as the test account to its end, and returns its exit code.
+function Invoke-AsTestUser([string] $commandLine) {
+    Import-Native
+    [OjE2e]::Run($testUser, (Get-TestPassword), $commandLine, $env:WINDIR, 120000)
+}
+
+# The items in the test account's Recycle Bin on C: (each has an $I file).
 function Get-RecycleBinCount {
-    # 10 is the Recycle Bin's shell folder (ssfBITBUCKET).
-    (New-Object -ComObject Shell.Application).Namespace(10).Items().Count
+    $bin = Join-Path 'C:\$Recycle.Bin' $account.SID.Value
+    if (-not (Test-Path -LiteralPath $bin)) { return 0 }
+    @(Get-ChildItem -LiteralPath $bin -Force -Filter '$I*').Count
 }
 
 function Get-UninstallEntry {
@@ -113,6 +266,8 @@ switch ($Command) {
         Write-Host "Windows: $($os.Caption) $($os.Version); culture $((Get-Culture).Name), display language $((Get-UICulture).Name)"
         Write-Host "User: $($identity.Name); elevated: $elevated; session $((Get-Process -Id $PID).SessionId)"
         Write-Host "UAC: EnableLUA=$($uac.EnableLUA), ConsentPromptBehaviorAdmin=$($uac.ConsentPromptBehaviorAdmin)"
+        Import-Native
+        Write-Host "Runner's rights: type $([OjE2e]::ElevationType($PID)) (1: always the same; 2: full, from UAC), account $($identity.User.Value -replace '^.*-', '...-')"
         Assert-That $elevated 'the runner can install for all users (administrator rights)'
         if ($uac.EnableLUA -eq 1 -and $uac.ConsentPromptBehaviorAdmin -ne 0) {
             # No one is here to answer Windows' prompt for the helper, so on
@@ -121,38 +276,38 @@ switch ($Command) {
             Write-Host 'UAC: administrators now elevate without a prompt (this runner only).'
         }
 
+        # An administrator, like the first account on a person's computer.
+        # The password is made up here and kept encrypted for this account.
+        Assert-That ($null -eq $account) "there's no $testUser account yet (a fresh runner)"
+        $random = [byte[]]::new(24)
+        [System.Security.Cryptography.RandomNumberGenerator]::Fill($random)
+        $password = ConvertTo-SecureString ('Aa1!' + [Convert]::ToBase64String($random)) -AsPlainText -Force
+        $account = New-LocalUser $testUser -Password $password -Description 'OpenJanitor end-to-end test'
+        Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $account
+        [System.Management.Automation.PSCredential]::new($testUser, $password) | Export-Clixml $credentialPath
+        $code = Invoke-AsTestUser 'cmd.exe /c exit 0'
+        Assert-That ($code -eq 0) "the $testUser account can run programs (this makes its profile)"
+
         # The test drives the window through WebView2's DevTools port, which
         # WebView2's policy for extra browser arguments opens, for
-        # openjanitor.exe only. (An elevated app took neither this per-user
-        # policy nor the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS variable, so
-        # the app starts unelevated, and the machine-wide policy is a backup.)
-        foreach ($hive in 'HKCU', 'HKLM') {
-            $webview = "${hive}:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
-            New-Item -Path $webview -Force | Out-Null
-            Set-ItemProperty $webview -Name 'openjanitor.exe' -Value '--remote-debugging-port=9222'
-        }
+        # openjanitor.exe only.
+        $webview = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+        New-Item -Path $webview -Force | Out-Null
+        Set-ItemProperty $webview -Name 'openjanitor.exe' -Value '--remote-debugging-port=9222'
         Write-Host 'WebView2: openjanitor.exe starts with --remote-debugging-port=9222 (this runner only).'
     }
 
     'start-app' {
-        # The way a person starts it: not elevated, even though this script
-        # is. The app asks for administrator rights itself, through the
-        # helper, when it needs them (D34, D35). A scheduled task with a
-        # limited run level starts it in the signed-in session that way.
+        # The way a person starts it: without administrator rights. The app
+        # gets them itself, through the helper, when it needs them (D34, D35).
         $state = Read-State
-        $task = 'OpenJanitor e2e'
-        $action = New-ScheduledTaskAction -Execute $state.exe
-        $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-        $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
-        Register-ScheduledTask -TaskName $task -Action $action -Principal $principal -Settings $settings -Force | Out-Null
-        Start-ScheduledTask -TaskName $task
-        $until = (Get-Date).AddSeconds(30)
-        while (-not (Get-Process openjanitor -ErrorAction SilentlyContinue) -and (Get-Date) -lt $until) {
-            Start-Sleep -Milliseconds 500
-        }
-        $process = Get-Process openjanitor -ErrorAction SilentlyContinue | Select-Object -First 1
-        Assert-That ($null -ne $process) "the app started (process $($process.Id))"
+        Import-Native
+        $id = [OjE2e]::Start($testUser, (Get-TestPassword), "`"$($state.exe)`"", $state.dir)
+        Start-Sleep -Seconds 2
+        Assert-That ($null -ne (Get-Process -Id $id -ErrorAction SilentlyContinue)) "the app started (process $id)"
+        $type = [OjE2e]::ElevationType($id)
+        Assert-That (-not [OjE2e]::IsElevated($id)) "the app runs without administrator rights (rights type $type)"
+        Assert-That ($type -eq 3) 'its account is an administrator whose rights UAC holds back'
     }
 
     'install' {
@@ -173,9 +328,16 @@ switch ($Command) {
         foreach ($file in 'openjanitor.exe', 'openjanitor-helper.exe', 'THIRD-PARTY-NOTICES.txt', (Split-Path -Leaf $uninstaller)) {
             Assert-That (Test-Path (Join-Path $dir $file)) "$file is installed next to the app"
         }
+        # The same product and version in every program, as signing needs.
+        foreach ($program in $Installer, (Join-Path $dir 'openjanitor.exe'), (Join-Path $dir 'openjanitor-helper.exe'), $uninstaller) {
+            $details = (Get-Item $program).VersionInfo
+            $named = "$($details.ProductName)".Trim() -eq 'OpenJanitor' -and "$($details.ProductVersion)".Trim() -eq $version
+            Assert-That $named "$(Split-Path -Leaf $program) says it's OpenJanitor $version"
+        }
         $shortcuts = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
         $shortcut = Get-ChildItem $shortcuts -Recurse -Filter 'OpenJanitor*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
         Assert-That ($null -ne $shortcut) 'the Start menu has a shortcut for all users'
+        Assert-That ($null -ne $profileDir) "the $testUser account has a profile ($profileDir)"
         Assert-That (-not (Test-Path $appData)) "there's no OpenJanitor data yet (a first run)"
 
         $state = Read-State
@@ -204,13 +366,14 @@ switch ($Command) {
         $state.system[(Join-Path $systemDir 'big.bin')] = New-OldFile (Join-Path $systemDir 'big.bin') (32 * 1024)
         Write-Host "made 1 old file in $systemDir"
 
+        # Into the test account's Recycle Bin, so deleted as that account.
         $before = Get-RecycleBinCount
         $recycled = Join-Path $userTemp 'oj-e2e-recycled.txt'
         New-OldFile $recycled 1024 | Out-Null
-        Add-Type -AssemblyName Microsoft.VisualBasic
-        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($recycled,
-            [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs,
-            [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin)
+        $script = "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('$recycled', 'OnlyErrorDialogs', 'SendToRecycleBin')"
+        $encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($script))
+        $code = Invoke-AsTestUser "powershell.exe -NoProfile -NonInteractive -EncodedCommand $encoded"
+        Assert-That ($code -eq 0) 'the test account deleted a file'
         $after = Get-RecycleBinCount
         Assert-That ($after -eq $before + 1) "a file went to the Recycle Bin ($before item(s) before, $after now)"
         Save-State $state

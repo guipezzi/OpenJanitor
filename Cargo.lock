@@ -2443,6 +2443,7 @@ dependencies = [
  "oj-safety",
  "oj-windows",
  "serde_json",
+ "tauri-winres",
 ]
 
 [[package]]

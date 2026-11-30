@@ -11,6 +11,10 @@ publish.workspace = true
 name = "openjanitor-helper"
 path = "src/main.rs"
 
+[build-dependencies]
+# The crate tauri-build already uses for the app's own file details.
+tauri-winres = "0.3.7"
+
 [dependencies]
 oj-core = { path = "../oj-core" }
 oj-safety = { path = "../oj-safety" }
