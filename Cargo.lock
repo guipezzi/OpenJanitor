@@ -2412,7 +2412,7 @@ dependencies = [
 
 [[package]]
 name = "oj-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "oj-core",
@@ -2423,7 +2423,7 @@ dependencies = [
 
 [[package]]
 name = "oj-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "globset",
  "oj-safety",
@@ -2437,7 +2437,7 @@ dependencies = [
 
 [[package]]
 name = "oj-helper"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "oj-core",
  "oj-safety",
@@ -2448,7 +2448,7 @@ dependencies = [
 
 [[package]]
 name = "oj-safety"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blake3",
  "globset",
@@ -2461,7 +2461,7 @@ dependencies = [
 
 [[package]]
 name = "oj-windows"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tempfile",
  "windows",
@@ -2481,7 +2481,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "openjanitor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "oj-core",
  "oj-safety",
