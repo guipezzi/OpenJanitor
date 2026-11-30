@@ -22,6 +22,22 @@ Download `OpenJanitor_<version>_x64-setup.exe` from the [releases](https://githu
 - **The first releases aren't signed yet.** SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. When OpenJanitor cleans files that need administrator rights, Windows' prompt names an *unknown publisher* for the same reason.
 - **Your data stays when you uninstall:** settings, history, and anything still in quarantine (files you may want to restore) are kept in `%LOCALAPPDATA%\OpenJanitor`. Delete that folder yourself if you won't reinstall.
 
+## Privacy
+
+OpenJanitor collects nothing and sends nothing: no telemetry, no accounts, and no update checks. Settings, history, and quarantined files stay on your computer, in `%LOCALAPPDATA%\OpenJanitor`.
+
+- Its window is drawn by Microsoft Edge WebView2, a Microsoft component with its own privacy terms. If WebView2 is missing, the installer downloads it from Microsoft.
+- The source code and license buttons in **Settings > About** open a page in your browser, only when you click them.
+
+## Code signing policy
+
+Releases aren't signed yet. Signing is planned for later.
+
+- **Committers and reviewers:** [guipezzi](https://github.com/guipezzi)
+- **Approvers of releases:** [guipezzi](https://github.com/guipezzi)
+
+Changes proposed by anyone else are reviewed by a committer before they're merged. Releases are built by GitHub Actions from the tagged source, and each one's SHA-256 checksum is published with it.
+
 ## Repository layout
 
 ```
@@ -34,6 +50,7 @@ crates/
 src-tauri/     desktop app shell (Tauri 2): the window and the commands the UI can call
 ui/            user interface (React, TypeScript, Tailwind CSS, shadcn/ui)
 rules/         cleaning rules (TOML), and their translations in rules/locales/
+licenses/      license texts of components that don't ship their own
 scripts/       development scripts
 e2e/           end-to-end test of the installed app (GitHub Actions only)
 docs/          extra documentation, such as asset licenses

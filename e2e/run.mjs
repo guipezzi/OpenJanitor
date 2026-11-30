@@ -54,8 +54,8 @@ check('seed')
 let cdp
 let app
 try {
-  // Unelevated, like a person starts it; WebView2's policy opens the
-  // DevTools port (machine.ps1 prepare).
+  // Without administrator rights, like a person starts it, which start-app
+  // checks; WebView2's policy opens the DevTools port (machine.ps1 prepare).
   console.log('[e2e] Starting the installed app')
   check('start-app')
   cdp = await connect({ port: PORT, gone: () => (isRunning() ? null : 'The app exited before its window opened') })
@@ -79,7 +79,7 @@ try {
   await app.shot('scanned')
   const admin = await app.checkWithAdminIfOffered()
   app.log(`Check with admin rights: ${admin}`)
-  expect(admin === 'completed' || admin === 'not offered', 'the scan with admin rights completes when offered')
+  expect(admin === 'completed', 'the app offers to check with admin rights, and the helper does it')
   await app.shot('admin-checked')
 
   await app.select(RESULTS, ['Temporary files', 'User temporary files', 'oj-e2e-user'])

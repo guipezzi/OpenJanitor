@@ -6,6 +6,8 @@
 //   about.hbs), for the crates the app and the helper link on Windows.
 // - JavaScript packages: the UI's production dependencies, with the license
 //   text each package ships.
+// - Other components: what a package brings along under a license of its own
+//   that it doesn't ship (licenses/).
 //
 // Needs `cargo install cargo-about --version 0.9.3 --locked --features cli` once.
 import { execFileSync, execSync } from 'node:child_process'
@@ -77,6 +79,13 @@ function npm() {
   return sections.join('\n\n')
 }
 
+function others() {
+  // The webview2-com-sys crate links Microsoft's static WebView2 loader into
+  // the app, and has only its own (MIT) license.
+  const loader = fs.readFileSync(path.join(root, 'licenses', 'webview2-loader.txt'), 'utf8').trim()
+  return [RULE, 'Microsoft Edge WebView2 SDK: the static loader (BSD-3-Clause)', '', loader].join('\n')
+}
+
 const notices = [
   'OpenJanitor third-party notices',
   '',
@@ -93,6 +102,11 @@ const notices = [
   'JAVASCRIPT PACKAGES (the user interface)',
   '',
   npm(),
+  '',
+  '',
+  'OTHER COMPONENTS',
+  '',
+  others(),
   '',
 ].join('\n')
 

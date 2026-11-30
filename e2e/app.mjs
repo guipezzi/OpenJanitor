@@ -144,7 +144,8 @@ export class App {
     await this.click('Check with admin rights')
     await this.until(
       () =>
-        /Checked with administrator rights|Administrator permission was declined|The check was stopped|couldn't/i.test(
+        // Not just "couldn't": the results' own note says "Couldn't fully check".
+        /Checked with administrator rights|Administrator permission was declined|The check was stopped|The scan couldn't finish/.test(
           window.__ojVisibleText(),
         ),
       [],
