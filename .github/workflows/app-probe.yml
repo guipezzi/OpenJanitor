@@ -1,0 +1,45 @@
+name: App probe
+
+# Sees where apps keep their caches, each on its own fresh runner (D40): it
+# installs the app with winget, opens it, and lists the folders it made
+# (names, sizes, and counts). The report is in each job's summary and log.
+#
+# Runs on demand (Actions > App probe > Run workflow), and on pull requests
+# that change it.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/app-probe.yml'
+      - 'scripts/app-probe.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: ${{ matrix.app.id }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - { id: Vivaldi.Vivaldi, seconds: 60 }
+          - { id: Notion.Notion, seconds: 60 }
+          - { id: Figma.Figma, seconds: 60 }
+          - { id: Postman.Postman, seconds: 60 }
+          - { id: Obsidian.Obsidian, seconds: 60 }
+          - { id: Anysphere.Cursor, seconds: 60 }
+          # These update themselves before showing anything.
+          - { id: EpicGames.EpicGamesLauncher, seconds: 240 }
+          - { id: Valve.Steam, seconds: 240 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe
+        shell: pwsh
+        env:
+          APP_ID: ${{ matrix.app.id }}
+          APP_SECONDS: ${{ matrix.app.seconds }}
+        run: ./scripts/app-probe.ps1 -Id $env:APP_ID -Seconds $env:APP_SECONDS
