@@ -82,8 +82,13 @@ export function ResultsView({
   const name = (rule: RuleReport) => ruleTexts.name(rule.rule_id, rule.name)
   const protectedRules = overview.rules.filter((rule) => rule.status === 'protected').map(name)
   const elsewhere = overview.rules.filter((rule) => rule.status === 'not_selected').map(name)
+  // Apps that aren't installed weren't checked, so they aren't named.
   const empty = overview.rules.filter(
-    (rule) => rule.findings === 0 && rule.status !== 'protected' && rule.status !== 'not_selected',
+    (rule) =>
+      rule.findings === 0 &&
+      rule.status !== 'protected' &&
+      rule.status !== 'not_selected' &&
+      rule.status !== 'not_detected',
   )
   // Every rule that couldn't look everywhere, whether or not it found something.
   const notChecked = overview.rules.filter(couldNotRead).map(name)

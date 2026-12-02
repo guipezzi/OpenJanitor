@@ -89,3 +89,31 @@ description = "Código compilado e instaladores de extensões que o VS Code guar
 [rules."windows.recycle-bin"]
 name = "Lixeira"
 description = "Arquivos e pastas que você excluiu. Esvaziar a Lixeira exclui todos eles permanentemente, mesmo os que você acabou de excluir; por isso, abra-a antes se quiser recuperar algo."
+
+[rules."browser.vivaldi.cache"]
+name = "Cache do Vivaldi"
+description = "Cópias de páginas, imagens e scripts que o Vivaldi salvou para abrir os sites mais rápido. Os sites podem carregar um pouco mais devagar na primeira vez depois disso. Senhas, histórico e cookies ficam intactos."
+
+[rules."app.notion.cache"]
+name = "Cache do Notion"
+description = "Imagens e scripts que o Notion salvou para carregar mais rápido. Suas páginas, o que o Notion guarda para usar offline e seu login ficam intactos."
+
+[rules."app.figma.cache"]
+name = "Cache do Figma"
+description = "Imagens e scripts que o aplicativo do Figma salvou para carregar mais rápido. Seus designs, configurações e login ficam intactos."
+
+[rules."app.postman.cache"]
+name = "Cache do Postman"
+description = "Imagens e scripts que o Postman salvou para carregar mais rápido. Coleções, ambientes, histórico e seu login ficam intactos."
+
+[rules."app.obsidian.cache"]
+name = "Cache do Obsidian"
+description = "Imagens e scripts que o aplicativo do Obsidian salvou para carregar mais rápido. Seus cofres, notas, plugins e configurações ficam intactos."
+
+[rules."app.cursor.cache"]
+name = "Cache do Cursor"
+description = "Código compilado que o Cursor guarda para iniciar mais rápido, e os caches da parte web dele. Configurações, extensões, conversas e trabalho não salvo ficam intactos."
+
+[rules."app.steam.cache"]
+name = "Cache web da Steam"
+description = "Páginas da loja e da comunidade que o aplicativo da Steam salvou para carregar mais rápido. Jogos, downloads e seu login ficam intactos."

@@ -175,12 +175,19 @@ fn every_bundled_rule_has_a_fixture_test() {
         "browser.chrome.cache",
         "browser.edge.cache",
         "browser.brave.cache",
+        "browser.vivaldi.cache",
         "browser.opera.cache",
         "browser.firefox.cache",
         "app.discord.cache",
         "app.teams.cache",
         "app.slack.cache",
         "app.vscode.cache",
+        "app.notion.cache",
+        "app.figma.cache",
+        "app.postman.cache",
+        "app.obsidian.cache",
+        "app.cursor.cache",
+        "app.steam.cache",
         "windows.recycle-bin",
     ];
     let bundled: Vec<String> = bundled().iter().map(|r| r.rule.id.clone()).collect();
@@ -428,6 +435,11 @@ fn brave_cache_finds_cache_folders_only() {
 }
 
 #[test]
+fn vivaldi_cache_finds_cache_folders_only() {
+    assert_chromium_cache_only("browser.vivaldi.cache", r"Vivaldi\User Data");
+}
+
+#[test]
 fn opera_cache_covers_local_roaming_and_gx() {
     let m = FakeMachine::new();
     let local = m.system.local_app_data.join(r"Opera Software\Opera Stable");
@@ -575,6 +587,149 @@ fn vscode_cache_leaves_settings_and_unsaved_work_alone() {
             (code.join(r"User\workspaceStorage\abc\state.vscdb"), false),
             (code.join(r"Backups\1234\file\untitled-1"), false),
             (code.join(r"logs\20261120T101010\main.log"), false),
+        ],
+    );
+}
+
+// The layouts below are the ones the app probe saw (D40, docs/app-caches.md).
+
+#[test]
+fn notion_cache_leaves_offline_pages_and_the_sign_in_alone() {
+    let m = FakeMachine::new();
+    let notion = m.system.roaming_app_data.join("Notion");
+    let partition = notion.join(r"Partitions\notion");
+    assert_finds(
+        &m,
+        "app.notion.cache",
+        &[
+            (notion.join(r"Code Cache\js\index"), true),
+            (notion.join(r"GPUCache\data_0"), true),
+            (partition.join(r"Cache\Cache_Data\f_1"), true),
+            (partition.join(r"Code Cache\js\index"), true),
+            (partition.join(r"DawnWebGPUCache\data_1"), true),
+            (
+                partition.join(r"Service Worker\CacheStorage\abc\index"),
+                false,
+            ),
+            (
+                partition.join(r"IndexedDB\https_www.notion.so_0.indexeddb.leveldb\000003.log"),
+                false,
+            ),
+            (partition.join(r"Local Storage\leveldb\000003.log"), false),
+            (partition.join(r"Shared Dictionary\cache\f_1"), false),
+            (partition.join(r"Network\Cookies"), false),
+            (notion.join(r"logs\main.log"), false),
+        ],
+    );
+}
+
+#[test]
+fn figma_cache_covers_each_desktop_profile() {
+    let m = FakeMachine::new();
+    let figma = m.system.roaming_app_data.join("Figma");
+    let profile = figma.join(r"DesktopProfile\v44");
+    assert_finds(
+        &m,
+        "app.figma.cache",
+        &[
+            (profile.join(r"Cache\Cache_Data\f_1"), true),
+            (profile.join(r"GPUCache\data_0"), true),
+            (figma.join(r"DesktopProfile\v45\Code Cache\js\index"), true),
+            (figma.join(r"ShaderCache\data_1"), true),
+            (
+                profile.join(r"IndexedDB\https_www.figma.com_0\000003.log"),
+                false,
+            ),
+            (profile.join(r"Local Storage\leveldb\000003.log"), false),
+            (figma.join(r"Desktop\settings.json"), false),
+        ],
+    );
+}
+
+#[test]
+fn postman_cache_covers_every_partition() {
+    let m = FakeMachine::new();
+    let postman = m.system.roaming_app_data.join("Postman");
+    let partitions = postman.join("Partitions");
+    assert_finds(
+        &m,
+        "app.postman.cache",
+        &[
+            (postman.join(r"Code Cache\js\index"), true),
+            (
+                partitions.join(r"406ff7c8-2042-41ab-bc58-cf1246ee6a36\Cache\Cache_Data\f_1"),
+                true,
+            ),
+            (partitions.join(r"postman_shell\GPUCache\data_0"), true),
+            (
+                partitions.join(r"406ff7c8-2042-41ab-bc58-cf1246ee6a36\IndexedDB\x\000003.log"),
+                false,
+            ),
+            (
+                partitions.join(r"browser-tab\Local Storage\leveldb\000003.log"),
+                false,
+            ),
+            (postman.join(r"storage\app.json"), false),
+            (postman.join(r"Postman_Config\config.json"), false),
+        ],
+    );
+}
+
+#[test]
+fn obsidian_cache_leaves_settings_alone() {
+    let m = FakeMachine::new();
+    let obsidian = m.system.roaming_app_data.join("obsidian");
+    assert_finds(
+        &m,
+        "app.obsidian.cache",
+        &[
+            (obsidian.join(r"Cache\Cache_Data\f_1"), true),
+            (obsidian.join(r"Code Cache\js\index"), true),
+            (obsidian.join(r"GPUCache\data_0"), true),
+            (obsidian.join("obsidian.json"), false),
+            (obsidian.join(r"Local Storage\leveldb\000003.log"), false),
+        ],
+    );
+}
+
+#[test]
+fn cursor_cache_leaves_settings_and_chats_alone() {
+    let m = FakeMachine::new();
+    let cursor = m.system.roaming_app_data.join("Cursor");
+    assert_finds(
+        &m,
+        "app.cursor.cache",
+        &[
+            (cursor.join(r"Cache\Cache_Data\f_1"), true),
+            (cursor.join(r"CachedData\0123abcd\chrome\js\x.code"), true),
+            (cursor.join(r"User\settings.json"), false),
+            (cursor.join(r"User\globalStorage\state.vscdb"), false),
+            (cursor.join(r"User\workspaceStorage\abc\state.vscdb"), false),
+            (
+                cursor.join(r"CachedProfilesData\__default__profile__\extensions.json"),
+                false,
+            ),
+            (cursor.join(r"logs\20261201T101010\main.log"), false),
+        ],
+    );
+}
+
+#[test]
+fn steam_cache_stays_inside_its_web_profile() {
+    let m = FakeMachine::new();
+    let steam = m.system.local_app_data.join("Steam");
+    let web = steam.join(r"htmlcache\Default");
+    assert_finds(
+        &m,
+        "app.steam.cache",
+        &[
+            (web.join(r"Cache\Cache_Data\f_1"), true),
+            (web.join(r"Code Cache\js\index"), true),
+            (steam.join(r"htmlcache\GrShaderCache\data_0"), true),
+            (web.join(r"Local Storage\leveldb\000003.log"), false),
+            (web.join(r"Network\Cookies"), false),
+            (web.join(r"Sync Data\LevelDB\000003.log"), false),
+            (steam.join("local.vdf"), false),
         ],
     );
 }

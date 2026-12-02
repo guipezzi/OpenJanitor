@@ -115,3 +115,162 @@ min_age     = "24h"
 app         = { name = "Visual Studio Code", processes = ["Code.exe", "Code - Insiders.exe"] }
 name        = "Visual Studio Code cache"
 description = "Compiled code and downloaded extension installers VS Code keeps to start faster. Settings, extensions, and unsaved work aren't touched."
+
+# The rules below were checked on fresh runners: each app was installed,
+# opened without signing in, and its folders listed (app-probe run
+# 46574295242, D40; docs/app-caches.md). They match only the cache folders
+# the rules above match, never Service Worker, IndexedDB, Local Storage, or
+# Network (cookies), even where a vendor's own help deletes a bigger folder.
+
+# Notion runs its pages in an Electron partition (Partitions\notion), whose
+# Service Worker and IndexedDB keep pages for offline use.
+[[rule]]
+id          = "app.notion.cache"
+category    = "app-caches"
+level       = "simple"
+risk        = "low"
+needs_admin = false
+detect      = '%APPDATA%\Notion'
+paths       = ['%APPDATA%\Notion']
+include     = [
+  "Cache/**",
+  "Code Cache/**",
+  "GPUCache/**",
+  "DawnGraphiteCache/**",
+  "DawnWebGPUCache/**",
+  "GrShaderCache/**",
+  "ShaderCache/**",
+  "GPUPersistentCache/**",
+  "Partitions/*/Cache/**",
+  "Partitions/*/Code Cache/**",
+  "Partitions/*/GPUCache/**",
+  "Partitions/*/DawnGraphiteCache/**",
+  "Partitions/*/DawnWebGPUCache/**",
+]
+min_age     = "24h"
+app         = { name = "Notion", processes = ["Notion.exe"] }
+name        = "Notion cache"
+description = "Images and scripts Notion saved to load faster. Your pages, what Notion keeps for offline use, and your sign-in aren't touched."
+
+# Figma keeps one Electron profile per version of its desktop shell
+# (DesktopProfile\v44 when checked).
+[[rule]]
+id          = "app.figma.cache"
+category    = "app-caches"
+level       = "simple"
+risk        = "low"
+needs_admin = false
+detect      = '%APPDATA%\Figma'
+paths       = ['%APPDATA%\Figma']
+include     = [
+  "DesktopProfile/*/Cache/**",
+  "DesktopProfile/*/Code Cache/**",
+  "DesktopProfile/*/GPUCache/**",
+  "DesktopProfile/*/DawnGraphiteCache/**",
+  "DesktopProfile/*/DawnWebGPUCache/**",
+  "DesktopProfile/*/GrShaderCache/**",
+  "DesktopProfile/*/ShaderCache/**",
+  "GPUPersistentCache/**",
+  "ShaderCache/**",
+]
+min_age     = "24h"
+app         = { name = "Figma", processes = ["Figma.exe"] }
+name        = "Figma cache"
+description = "Images and scripts the Figma app saved to load faster. Your designs, settings, and sign-in aren't touched."
+
+# Postman keeps a partition per window and account (Partitions\<id>).
+[[rule]]
+id          = "app.postman.cache"
+category    = "app-caches"
+level       = "simple"
+risk        = "low"
+needs_admin = false
+detect      = '%APPDATA%\Postman'
+paths       = ['%APPDATA%\Postman']
+include     = [
+  "Cache/**",
+  "Code Cache/**",
+  "GPUCache/**",
+  "DawnGraphiteCache/**",
+  "DawnWebGPUCache/**",
+  "Partitions/*/Cache/**",
+  "Partitions/*/Code Cache/**",
+  "Partitions/*/GPUCache/**",
+  "Partitions/*/DawnGraphiteCache/**",
+  "Partitions/*/DawnWebGPUCache/**",
+]
+min_age     = "24h"
+app         = { name = "Postman", processes = ["Postman.exe"] }
+name        = "Postman cache"
+description = "Images and scripts Postman saved to load faster. Collections, environments, history, and your sign-in aren't touched."
+
+# Obsidian's vaults live wherever you keep them; this is only its app folder.
+[[rule]]
+id          = "app.obsidian.cache"
+category    = "app-caches"
+level       = "simple"
+risk        = "low"
+needs_admin = false
+detect      = '%APPDATA%\obsidian'
+paths       = ['%APPDATA%\obsidian']
+include     = [
+  "Cache/**",
+  "Code Cache/**",
+  "GPUCache/**",
+  "DawnGraphiteCache/**",
+  "DawnWebGPUCache/**",
+  "GrShaderCache/**",
+  "ShaderCache/**",
+]
+min_age     = "24h"
+app         = { name = "Obsidian", processes = ["Obsidian.exe"] }
+name        = "Obsidian cache"
+description = "Images and scripts the Obsidian app saved to load faster. Your vaults, notes, plugins, and settings aren't touched."
+
+# Cursor is built on VS Code and keeps the same compiled code (CachedData).
+[[rule]]
+id          = "app.cursor.cache"
+category    = "app-caches"
+level       = "simple"
+risk        = "low"
+needs_admin = false
+detect      = '%APPDATA%\Cursor'
+paths       = ['%APPDATA%\Cursor']
+include     = [
+  "Cache/**",
+  "Code Cache/**",
+  "GPUCache/**",
+  "DawnGraphiteCache/**",
+  "DawnWebGPUCache/**",
+  "CachedData/**",
+]
+min_age     = "24h"
+app         = { name = "Cursor", processes = ["Cursor.exe"] }
+name        = "Cursor cache"
+description = "Compiled code Cursor keeps to start faster, and its web caches. Settings, extensions, chats, and unsaved work aren't touched."
+
+# Steam's store and community pages run in its own browser (steamwebhelper),
+# whose profile is htmlcache\Default. Games, downloads, and the sign-in are in
+# Steam's own folder, outside this one.
+[[rule]]
+id          = "app.steam.cache"
+category    = "app-caches"
+level       = "simple"
+risk        = "low"
+needs_admin = false
+detect      = '%LOCALAPPDATA%\Steam\htmlcache'
+paths       = ['%LOCALAPPDATA%\Steam\htmlcache']
+include     = [
+  "*/Cache/**",
+  "*/Code Cache/**",
+  "*/GPUCache/**",
+  "*/DawnGraphiteCache/**",
+  "*/DawnWebGPUCache/**",
+  "GrShaderCache/**",
+  "GraphiteDawnCache/**",
+  "ShaderCache/**",
+]
+min_age     = "24h"
+app         = { name = "Steam", processes = ["steam.exe", "steamwebhelper.exe"] }
+name        = "Steam web cache"
+description = "Store and community pages the Steam app saved to load faster. Games, downloads, and your sign-in aren't touched."
