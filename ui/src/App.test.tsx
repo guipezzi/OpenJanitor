@@ -168,6 +168,8 @@ const overview: ScanOverview = {
     }),
     rule({ rule_id: 'windows.crash-dumps.user', name: 'Crash dumps', category: 'crash-reports', risk: 'medium', findings: 10 }),
     rule({ rule_id: 'windows.thumbnail-cache', name: 'Thumbnail cache', status: 'no_locations' }),
+    // An app that isn't installed: never named as checked.
+    rule({ rule_id: 'app.notion.cache', name: 'Notion cache', category: 'app-caches', status: 'not_detected' }),
     rule({
       rule_id: 'windows.crash-dumps.system',
       name: 'System crash dumps',

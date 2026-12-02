@@ -307,6 +307,7 @@ struct Finding {
 - Windows Error Reporting files and crash dumps
 - Shader caches (DirectX, NVIDIA, AMD, Intel), only files untouched for 30 days. Games rebuild them on the next launch (sometimes for minutes), and the driver caches can reach many gigabytes, so NVIDIA, AMD, and Intel are low risk but not recommended: "Select recommended" leaves them out, and selected ones are deleted directly rather than held in quarantine (D24).
 - App caches: Discord, Teams, Slack, VS Code. Spotify waits until its folders are checked on a real install: downloaded songs can share a folder with its cache.
+- From 0.2.0 (D40): Vivaldi, Notion, Figma, Postman, Obsidian, Cursor, and Steam's web cache, as the app probe saw them ([docs/app-caches.md](docs/app-caches.md)). The Epic Games Launcher waits: its web cache didn't appear without signing in.
 - Old log files in `%WINDIR%\Logs` (30 days untouched, medium risk, so they go to quarantine by default)
 
 The rules live in `rules/*.toml`; each one has a fixture test in `crates/oj-core/tests/fixtures.rs`.
@@ -564,7 +565,7 @@ Small PRs in four blocks. Each one leaves the app working. The Clean button only
 
 13. **More apps**, in three parts:
    - **13a. App probe:** the workflow that shows where each candidate app keeps its caches, and a report of what it found.
-   - **13b. Rules:** the ones the probe confirmed, each with its fixture test and Portuguese text.
+   - **13b. Rules:** the ones the probe confirmed, each with its fixture test and Portuguese text. Seven of the eight were confirmed ([docs/app-caches.md](docs/app-caches.md)). The results no longer name apps that aren't installed as "also checked".
    - **13c. Update test and 0.2.0:** the end-to-end test updates from the previous version and checks that settings, history, and quarantine stay. Then the README, this plan, and the version.
 
 ### Phase 2 — Advanced clean

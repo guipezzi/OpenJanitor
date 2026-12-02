@@ -84,6 +84,32 @@ app         = { name = "Brave", processes = ["brave.exe"] }
 name        = "Brave cache"
 description = "Copies of web pages, images, and scripts Brave saved to load sites faster. Sites may load a little slower the first time afterward. Passwords, history, and cookies aren't touched."
 
+# Vivaldi keeps Chromium's layout in its own folder. Seen with Vivaldi 8.3 on
+# a fresh runner (app-probe run 46574295242, D40).
+[[rule]]
+id          = "browser.vivaldi.cache"
+category    = "browser-caches"
+level       = "simple"
+risk        = "low"
+needs_admin = false
+detect      = '%LOCALAPPDATA%\Vivaldi\User Data'
+paths       = ['%LOCALAPPDATA%\Vivaldi\User Data']
+include     = [
+  "*/Cache/**",
+  "*/Code Cache/**",
+  "*/GPUCache/**",
+  "*/DawnGraphiteCache/**",
+  "*/DawnWebGPUCache/**",
+  "GrShaderCache/**",
+  "GraphiteDawnCache/**",
+  "ShaderCache/**",
+  "GPUPersistentCache/**",
+]
+min_age     = "24h"
+app         = { name = "Vivaldi", processes = ["vivaldi.exe"] }
+name        = "Vivaldi cache"
+description = "Copies of web pages, images, and scripts Vivaldi saved to load sites faster. Sites may load a little slower the first time afterward. Passwords, history, and cookies aren't touched."
+
 # Opera keeps its page cache in Local and its profile (with the code and GPU
 # caches) in Roaming. Newer versions may add a profile folder, hence "*/".
 # "Service Worker" storage is left alone: offline web apps rely on it.
